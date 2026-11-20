@@ -1,0 +1,30 @@
+{
+  "name": "dhanvishta-billing",
+  "productName": "Dhanvishta Billing",
+  "version": "1.0.0",
+  "description": "Dhanvishta World of Business Pro - Billing & Inventory",
+  "main": "main.js",
+  "author": "Abhishek - Dhanvi Retails Enterprise",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.dhanvi.invbill.desktop",
+    "productName": "Dhanvishta Billing",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "www/**/*"],
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Dhanvishta Billing"
+    }
+  }
+}
