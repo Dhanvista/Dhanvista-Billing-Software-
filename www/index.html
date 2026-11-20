@@ -395,7 +395,7 @@
       <small>For Support & Payment, Contact:</small>
       <div class="who">Abhishek · Dhanvi Retails Enterprise</div>
       <a class="call" href="tel:9555613854">📞 Call: 95556 13854</a>
-      <a class="wa" target="_blank" href="https://wa.me/919555613854?text=Namaste%20Abhishek%2C%20mera%20Dhanvishta%20Billing%20App%20ka%20subscription%20expire%20ho%20gaya%20hai.%20Kripya%20unlock%20karne%20ki%20process%20batayein.">💬 WhatsApp Support</a>
+      <a class="wa" target="_blank" href="https://wa.me/919555613854?text=Hello%20Abhishek%2C%20my%20Dhanvishta%20Billing%20App%20subscription%20has%20expired.%20Please%20tell%20me%20how%20to%20unlock%20it.">💬 WhatsApp Support</a>
       <a href="mailto:Abhiks239@gmail.com">✉️ Abhiks239@gmail.com</a>
       <a href="https://abhiks239.github.io/DhanviRetails/" target="_blank">🌐 Website</a>
     </div>
@@ -489,7 +489,7 @@
               <div class="cart-actions">
                 <div class="field" style="margin-bottom:4px"><label>Customer</label><div style="display:flex;gap:8px"><select id="custSel"></select><button class="btn btn-ghost btn-sm" onclick="partyForm('','bill')">+ New</button></div></div>
                 <div class="field" style="margin-bottom:8px"><label>Discount (%)</label><input type="number" id="discountInput" value="0" min="0" max="100" /></div>
-                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:10px;cursor:pointer"><input type="checkbox" id="saveRate" checked style="width:auto"> Is customer ke liye naya rate yaad rakho</label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:10px;cursor:pointer"><input type="checkbox" id="saveRate" checked style="width:auto"> Remember this new rate for this customer</label>
                 <div class="pay-modes" id="payModes">
                   <button class="pay-mode active" data-mode="Cash">Cash</button>
                   <button class="pay-mode" data-mode="Bank">Bank / UPI</button>
@@ -500,7 +500,7 @@
                     <div class="field" style="margin-bottom:4px"><label>Advance Received (₹)</label><input type="number" id="advAmt" min="0" value="0"></div>
                     <div class="field" style="margin-bottom:4px"><label>Advance In</label><select id="advMode"><option>Cash</option><option>Bank</option></select></div>
                   </div>
-                  <p style="font-size:11.5px;color:var(--red)">Baaki amount customer ke outstanding me jayega.</p>
+                  <p style="font-size:11.5px;color:var(--red)">The remaining amount will be added to the customer's outstanding.</p>
                 </div>
                 <div style="display:flex; gap:8px;">
                   <button class="btn btn-ghost" id="holdBillBtn" style="flex:1; justify-content:center;">Hold Bill</button>
@@ -543,7 +543,7 @@
       <section class="page" id="page-parties">
         <div class="panel">
           <div class="panel-head">
-            <div><h3>Customers & Vendors</h3><p>Name, mobile, GST no. aur outstanding ek jagah</p></div>
+            <div><h3>Customers & Vendors</h3><p>Name, mobile, GST number and outstanding in one place</p></div>
             <div class="btn-row">
               <input type="text" id="partySearch" class="search-in" placeholder="Search name / phone / GST…" />
               <select id="partyType" class="search-in"><option value="">All</option><option>Customer</option><option>Vendor</option></select>
@@ -629,7 +629,7 @@
             <div class="panel"><div class="panel-head"><div><h3>Appearance (Theme)</h3></div></div>
               <div class="panel-body">
                 <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line);">
-                  <div><b style="font-size:14px;">Dark Mode</b><p style="font-size:12px;color:var(--muted);margin-top:2px;">Battery bachane aur raat me kaam karne ke liye</p></div>
+                  <div><b style="font-size:14px;">Dark Mode</b><p style="font-size:12px;color:var(--muted);margin-top:2px;">Saves battery and is easier on the eyes at night</p></div>
                   <label class="switch"><input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode(this)"><span class="slider"></span></label>
                 </div>
               </div>
@@ -644,7 +644,7 @@
             <div class="panel"><div class="panel-head"><div><h3>Data Management</h3></div></div>
               <div class="panel-body">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line);">
-                  <div><b style="font-size:14px;">Auto-Backup (Daily)</b><p style="font-size:12px;color:var(--muted);margin-top:2px;">7 din ke rakhe jate hain</p><p id="lastBackupTime" style="font-size:11px;color:var(--green);font-weight:600;margin-top:2px;">Never</p></div>
+                  <div><b style="font-size:14px;">Auto-Backup (Daily)</b><p style="font-size:12px;color:var(--muted);margin-top:2px;">Backups are kept for 7 days</p><p id="lastBackupTime" style="font-size:11px;color:var(--green);font-weight:600;margin-top:2px;">Never</p></div>
                   <label class="switch"><input type="checkbox" id="autoBackupToggle" onchange="toggleAutoBackup(this)"><span class="slider"></span></label>
                 </div>
                 <div class="btn-row" style="margin-bottom:10px"><button class="btn btn-ghost btn-sm" id="restoreAutoBtn" onclick="showAutoBackups()" style="width:100%;justify-content:center;color:var(--pri);border-color:var(--pri);">🔄 Restore from Saved Backups</button></div>
@@ -674,7 +674,7 @@
     <button class="bn-item active" data-page="dashboard" onclick="goPage('dashboard')"><span class="bn-ico">◈</span>Home</button>
     <button class="bn-item" data-page="billing" onclick="goPage('billing')"><span class="bn-ico">▤</span>Billing</button>
     <button class="bn-item" data-page="inventory" onclick="goPage('inventory')"><span class="bn-ico">▦</span>Stock</button>
-    <button class="bn-item" data-page="outstanding" onclick="goPage('outstanding')"><span class="bn-ico">₹</span>Udhaar<span class="nav-badge" id="dueBadge2" style="display:none">0</span></button>
+    <button class="bn-item" data-page="outstanding" onclick="goPage('outstanding')"><span class="bn-ico">₹</span>Dues<span class="nav-badge" id="dueBadge2" style="display:none">0</span></button>
     <button class="bn-item" data-page="bills" onclick="goPage('bills')"><span class="bn-ico">▧</span>Bills</button>
   </nav>
   <div id="cartBar" onclick="document.querySelector('.cart').scrollIntoView({behavior:'smooth'})"><span id="cbInfo"></span><span>Checkout ›</span></div>
@@ -803,7 +803,7 @@ async function pullFromCloud(oldUserId) {
         if (oldSnap.val()) {
           cloudData = oldSnap.val();
           await fdb.ref(`users/${currentTenantId}/stores/${currentStoreId}/appData`).set(cloudData);
-          toast("Purana data migrate ho gaya!", "ok");
+          toast("Old data was migrated successfully!", "ok");
         }
       }
     }
@@ -894,7 +894,7 @@ window.closeSidebar = function() {
 
 function resetActivation() { return resetActivationNew(); }
 function resetActivationOld() {
-    if(confirm("Kya aap sach me logout karna chahte hain?")) {
+    if(confirm("Are you sure you want to log out?")) {
         localStorage.removeItem('userId');
         localStorage.removeItem('userPhone');
         localStorage.removeItem('userName');
@@ -942,7 +942,7 @@ async function handleLogin() {
   } catch (e) { toast('Number ya password galat hai', 'err'); btn.disabled = false; btn.innerText = 'Login'; }
 }
 function resetActivationNew() {
-  if (!confirm('Kya aap sach me logout karna chahte hain?')) return;
+  if (!confirm('Are you sure you want to log out?')) return;
   localStorage.removeItem('activeStoreId');
   firebase.auth().signOut().finally(() => location.reload());
 }
@@ -2381,6 +2381,228 @@ setInterval(tickClock, 30000);
 })();
 
 tickClock(); renderPage('dashboard');
+</script>
+
+
+
+
+
+
+
+<!-- DV_PATCH_V1 -->
+<style>
+.dv-gst-row{display:flex;gap:8px;margin-top:6px}
+.dv-gst-msg{font-size:12px;margin-top:6px;font-weight:600}
+.dv-gst-msg.ok{color:#059669}.dv-gst-msg.err{color:#dc2626}
+.dv-svc-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+@media(max-width:700px){.dv-svc-grid{grid-template-columns:1fr 1fr}}
+</style>
+<script>window.__dvGstOn=true;window.__dvKey="s5k42pJDIacHeRB9pN1mRMRTSuo1";
+(function(){
+if(window.__dvPatch)return;window.__dvPatch=true;
+var ST={"01":"Jammu & Kashmir","02":"Himachal Pradesh","03":"Punjab","04":"Chandigarh","05":"Uttarakhand","06":"Haryana","07":"Delhi","08":"Rajasthan","09":"Uttar Pradesh","10":"Bihar","11":"Sikkim","12":"Arunachal Pradesh","13":"Nagaland","14":"Manipur","15":"Mizoram","16":"Tripura","17":"Meghalaya","18":"Assam","19":"West Bengal","20":"Jharkhand","21":"Odisha","22":"Chhattisgarh","23":"Madhya Pradesh","24":"Gujarat","26":"Dadra & Nagar Haveli and Daman & Diu","27":"Maharashtra","29":"Karnataka","30":"Goa","32":"Kerala","33":"Tamil Nadu","34":"Puducherry","35":"Andaman & Nicobar","36":"Telangana","37":"Andhra Pradesh","38":"Ladakh"};
+function q(s,r){return (r||document).querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function say(m,t){try{toast(m,t)}catch(e){alert(m)}}
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}try{syncToCloud()}catch(e){}}
+function validG(g){
+  g=(g||'').trim().toUpperCase();
+  if(!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g))return false;
+  var cs='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',sum=0;
+  for(var i=0;i<14;i++){var p=cs.indexOf(g[i])*(i%2===0?1:2);sum+=Math.floor(p/36)+(p%36)}
+  return cs[(36-(sum%36))%36]===g[14];
+}
+window.dvValidGSTIN=validG;
+
+/* ---------- GSTIN lookup in party form ---------- */
+function hookGst(){
+  var box=q('#modalBox');if(!box)return;
+  var labels=box.querySelectorAll('.field label');
+  labels.forEach(function(l){
+    if(!/gst/i.test(l.textContent))return;
+    var f=l.parentNode;if(f.dataset.dvGst)return;
+    var inp=f.querySelector('input');if(!inp)return;
+    f.dataset.dvGst='1';
+    var row=document.createElement('div');row.className='dv-gst-row';
+    row.innerHTML='<button type="button" class="btn btn-ghost btn-sm">Fetch GST Details</button>';
+    var msg=document.createElement('div');msg.className='dv-gst-msg';
+    f.appendChild(row);f.appendChild(msg);
+    inp.addEventListener('input',function(){
+      inp.value=inp.value.toUpperCase();msg.textContent='';
+      if(inp.value.length===15&&validG(inp.value)&&(window.__dvKey||localStorage.getItem('dv_appyflow_key')))fetchGst2(inp,box,msg,row.firstChild);
+    });
+    row.firstChild.onclick=function(){fetchGst2(inp,box,msg,row.firstChild)};
+  });
+}
+function setVal(box,re,val){
+  if(!val)return;
+  var ls=box.querySelectorAll('.field label');
+  for(var i=0;i<ls.length;i++){
+    if(re.test(ls[i].textContent)&&!/gst/i.test(ls[i].textContent)){
+      var el=ls[i].parentNode.querySelector('input,textarea');
+      if(el&&!el.value){el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}))}
+      return;
+    }
+  }
+}
+async function fetchGst(inp,box,msg,btn){
+  var g=inp.value.trim().toUpperCase();
+  msg.className='dv-gst-msg err';
+  if(!validG(g)){msg.textContent='Invalid GSTIN. Please check the number.';return}
+  var stName=ST[g.substr(0,2)]||'Unknown';
+  var url=localStorage.getItem('dv_gst_proxy')||'';
+  if(!url){
+    msg.className='dv-gst-msg ok';
+    msg.innerHTML='Valid GSTIN. State: '+stName+' | PAN: '+g.substr(2,10)+'<br><a href="https://razorpay.com/gst-number-search/'+g+'" target="_blank" rel="noopener">View full details online</a> &middot; <a href="https://services.gst.gov.in/services/searchtp" target="_blank" rel="noopener">Official GST Portal</a> &middot; <a href="#" id="dvSetApi">Set up API</a>';
+    var sa=msg.querySelector('#dvSetApi');
+    if(sa)sa.onclick=function(e){e.preventDefault();var u=prompt('Paste your GST lookup API URL:','');if(u){localStorage.setItem('dv_gst_proxy',u.trim());say('API saved. Tap Fetch again.','ok')}};
+    return;
+  }
+  btn.disabled=true;btn.textContent='Fetching...';
+  try{
+    var tok=await firebase.auth().currentUser.getIdToken();
+    var r=await fetch(url+(url.indexOf('?')>-1?'&':'?')+'gstin='+g,{headers:{Authorization:'Bearer '+tok}});
+    if(!r.ok)throw new Error('Lookup failed ('+r.status+')');
+    var d=await r.json();
+    setVal(box,/name/i,d.tradeName||d.legalName);
+    setVal(box,/address/i,d.address);
+    msg.className='dv-gst-msg ok';
+    msg.textContent=(d.legalName||'')+' | Status: '+(d.status||'Unknown')+' | State: '+stName;
+  }catch(e){msg.className='dv-gst-msg err';msg.textContent=e.message||'Lookup failed'}
+  btn.disabled=false;btn.textContent='Fetch GST Details';
+}
+async function fetchGst2(inp,box,msg,btn){
+  var g=inp.value.trim().toUpperCase();
+  msg.className='dv-gst-msg err';
+  if(!validG(g)){msg.textContent='Invalid GSTIN. Please check the number.';return}
+  var stName=ST[g.substr(0,2)]||'Unknown';
+  var key=window.__dvKey||localStorage.getItem('dv_appyflow_key')||'';
+  if(!key){
+    msg.className='dv-gst-msg ok';
+    msg.innerHTML='Valid GSTIN ('+stName+'). To auto-fill this form, add a free API key: <a href="https://appyflow.in/verify-gst/" target="_blank" rel="noopener">Get free key</a> &middot; <a href="#" id="dvSetKey">Enter key</a>';
+    msg.querySelector('#dvSetKey').onclick=function(e){e.preventDefault();var k=prompt('Paste your AppyFlow key_secret:','');if(k){localStorage.setItem('dv_appyflow_key',k.trim());fetchGst2(inp,box,msg,btn)}};
+    return;
+  }
+  btn.disabled=true;btn.textContent='Fetching...';msg.className='dv-gst-msg';msg.textContent='Fetching details...';
+  function put(re,val){
+    if(!val)return;
+    var ls=box.querySelectorAll('.field label');
+    for(var i=0;i<ls.length;i++){
+      if(re.test(ls[i].textContent)&&!/gst/i.test(ls[i].textContent)){
+        var el=ls[i].parentNode.querySelector('input,textarea');
+        if(el){el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+        return;
+      }
+    }
+  }
+  try{
+    var r=await fetch('https://appyflow.in/api/verifyGST?gstNo='+g+'&key_secret='+encodeURIComponent(key));
+    var d=await r.json();
+    if(d.error||d.flag===false)throw new Error(d.message||'GST number not found or API key is invalid');
+    var t=d.taxpayerInfo||d.data||d;
+    if(t.gstin&&String(t.gstin).toUpperCase()!==g)throw new Error('The API returned details for a different GSTIN ('+t.gstin+'), so nothing was filled. Your free key may only return sample data.');
+    var a=t.pradr&&t.pradr.addr?t.pradr.addr:null;
+    var addr=(t.pradr&&t.pradr.adr)||(a?[a.bno,a.flno,a.bnm,a.st,a.loc,a.city,a.dst,a.stcd,a.pncd].filter(Boolean).join(', '):'');
+    var nm=t.tradeNam||t.lgnm||'';
+    if(!nm&&!addr)throw new Error('No details found for this GSTIN');
+    put(/name/i,nm);
+    put(/address/i,addr);
+    var act=/active/i.test(t.sts||'');
+    msg.className='dv-gst-msg '+(act?'ok':'err');
+    msg.innerHTML=esc((t.lgnm||nm)+' | Status: '+(t.sts||'Unknown')+' | State: '+stName)+' &middot; <a href="#" id="dvResetKey">Change API key</a>';
+    msg.querySelector('#dvResetKey').onclick=function(e){e.preventDefault();localStorage.removeItem('dv_appyflow_key');msg.textContent='API key removed. Tap Fetch again to enter a new one.'};
+  }catch(e){
+    msg.className='dv-gst-msg err';
+    msg.textContent=(e instanceof TypeError)?'Could not reach the GST API. Check your internet connection or API key.':(e.message||'Lookup failed');
+  }
+  btn.disabled=false;btn.textContent='Fetch GST Details';
+}
+if(window.__dvGstOn){
+  var mb=q('#modalBox');
+  if(mb)new MutationObserver(hookGst).observe(mb,{childList:true,subtree:true});
+}
+
+/* ---------- Services module ---------- */
+function svcs(){if(!Array.isArray(state.services))state.services=[];return state.services}
+function show(){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  q('#page-services').classList.add('active');
+  document.querySelectorAll('.nav-item,.bn-item').forEach(function(n){n.classList.toggle('active',n.dataset.page==='services')});
+  var t=q('#pageTitle');if(t)t.textContent='Services';
+  var s=q('#pageSub');if(s)s.textContent='Manage the services you sell';
+  try{closeSidebar()}catch(e){}
+  render();
+}
+function render(){
+  var b=q('#svcBody');if(!b)return;
+  var k=(q('#svcSearch').value||'').toLowerCase();
+  var list=svcs().filter(function(s){return !k||(s.name+' '+(s.sac||'')).toLowerCase().indexOf(k)>-1});
+  if(!list.length){b.innerHTML='<tr><td colspan="6"><div class="empty-state"><div class="ico">◐</div><div>No services yet</div></div></td></tr>';return}
+  b.innerHTML=list.map(function(s){
+    return '<tr><td data-label="Service"><b>'+esc(s.name)+'</b></td><td data-label="SAC">'+esc(s.sac||'-')+'</td><td class="num" data-label="Rate">₹'+Number(s.rate).toFixed(2)+'</td><td class="num" data-label="GST">'+Number(s.gst)+'%</td><td data-label="Billing">'+(s.inBilling?'<span class="tag tag-ok">In billing</span>':'<span class="tag tag-low">Not added</span>')+'</td><td><div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="dvSvc.bill(\''+s.id+'\')">Add to Billing</button><button class="btn btn-ghost btn-sm" onclick="dvSvc.edit(\''+s.id+'\')">Edit</button><button class="btn btn-danger btn-sm" onclick="dvSvc.del(\''+s.id+'\')">Delete</button></div></td></tr>';
+  }).join('');
+}
+function reset(){q('#svcId').value='';q('#svcName').value='';q('#svcSac').value='';q('#svcRate').value='';q('#svcGst').value='18';q('#svcSaveBtn').textContent='Save Service'}
+window.dvSvc={
+  save:function(){
+    var name=q('#svcName').value.trim(),rate=parseFloat(q('#svcRate').value);
+    if(!name||isNaN(rate)||rate<0){say('Enter a service name and a valid rate','err');return}
+    var id=q('#svcId').value,o=id?svcs().find(function(x){return x.id===id}):null;
+    if(!o){o={id:'s'+Date.now(),inBilling:false};svcs().push(o)}
+    o.name=name;o.sac=q('#svcSac').value.trim();o.rate=rate;o.gst=parseFloat(q('#svcGst').value)||0;
+    if(o.inBilling)dvSvc.bill(o.id,true);
+    save();reset();render();say('Service saved','ok');
+  },
+  edit:function(id){
+    var s=svcs().find(function(x){return x.id===id});if(!s)return;
+    q('#svcId').value=s.id;q('#svcName').value=s.name;q('#svcSac').value=s.sac||'';q('#svcRate').value=s.rate;q('#svcGst').value=String(s.gst);
+    q('#svcSaveBtn').textContent='Update Service';window.scrollTo({top:0,behavior:'smooth'});
+  },
+  del:function(id){
+    if(!confirm('Delete this service?'))return;
+    state.services=svcs().filter(function(x){return x.id!==id});
+    if(Array.isArray(state.ingredients))state.ingredients=state.ingredients.filter(function(i){return i.serviceId!==id});
+    save();render();
+  },
+  bill:function(id,silent){
+    var s=svcs().find(function(x){return x.id===id});if(!s)return;
+    if(!Array.isArray(state.ingredients))state.ingredients=[];
+    var ex=state.ingredients.find(function(i){return i.serviceId===id});
+    var it=Object.assign({},ex||{},{id:ex?ex.id:'svc_'+id,serviceId:id,name:s.name,category:'Services',unit:'service',stock:999999,min:0,minStock:0,cost:0,price:s.rate,sellPrice:s.rate,gst:s.gst,gstRate:s.gst,hsn:s.sac,sac:s.sac,isService:true});
+    if(!ex)state.ingredients.push(it);else Object.assign(ex,it);
+    s.inBilling=true;save();render();
+    try{renderPage(CUR)}catch(e){}
+    if(!silent)say('Added to billing','ok');
+  }
+};
+var nav=q('.nav [data-page="purchases"]')||q('.nav [data-page="inventory"]');
+if(nav&&!q('#navServices')){
+  nav.insertAdjacentHTML('afterend','<button class="nav-item" id="navServices" data-page="services"><span class="nav-ico">◐</span> Services</button>');
+  q('#navServices').addEventListener('click',function(e){e.stopImmediatePropagation();show()},true);
+}
+var c=q('.content');
+if(c&&!q('#page-services')){
+  c.insertAdjacentHTML('beforeend','<section class="page" id="page-services"><div class="panel"><div class="panel-head"><div><h3>Add Service</h3><p>Services are billed like items but have no stock.</p></div></div><div class="panel-body"><input type="hidden" id="svcId"><div class="dv-svc-grid"><div class="field"><label>Service Name</label><input id="svcName" placeholder="e.g. Installation"></div><div class="field"><label>SAC Code</label><input id="svcSac" placeholder="e.g. 9987"></div><div class="field"><label>Rate (₹)</label><input type="number" id="svcRate" min="0"></div><div class="field"><label>GST %</label><select id="svcGst"><option>0</option><option>5</option><option>12</option><option selected>18</option><option>28</option></select></div></div><button class="btn btn-accent" id="svcSaveBtn" onclick="dvSvc.save()">Save Service</button></div></div><div class="panel"><div class="panel-head"><div><h3>Service List</h3></div><input type="text" id="svcSearch" class="search-in" placeholder="Search name / SAC…" oninput="dvSvc.render()"></div><div class="table-wrap"><table class="mc"><thead><tr><th>Service</th><th>SAC</th><th class="num">Rate</th><th class="num">GST</th><th>Billing</th><th>Action</th></tr></thead><tbody id="svcBody"></tbody></table></div></div></section>');
+  window.dvSvc.render=render;
+  var sac=q('#svcSac');
+  if(sac){
+    var hint=document.createElement('div');
+    hint.style.cssText='font-size:11.5px;color:var(--muted);margin-top:4px';
+    sac.parentNode.appendChild(hint);
+    sac.addEventListener('change',async function(){
+      var k=window.__dvKey||localStorage.getItem('dv_appyflow_key'),cd=sac.value.trim();
+      hint.textContent='';
+      if(!k||!/^[0-9]{4,8}$/.test(cd))return;
+      try{
+        var r=await fetch('https://appyflow.in/api/hsn_code_details?hsn_code='+cd+'&key_secret='+encodeURIComponent(k));
+        var d=await r.json();
+        if(d.error)return;
+        hint.textContent=(d.description||'')+' | GST: '+String(d.rate_revision||d.rate||'-').replace(/\s+/g,' ');
+      }catch(e){}
+    });
+  }
+}
+})();
 </script>
 </body>
 </html>
