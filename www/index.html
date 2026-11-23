@@ -6,10 +6,14 @@
 <meta name="theme-color" content="#12103a" />
 <title>Dhanvishta Billing App</title>
 <style>
+.auth-step{display:none}.auth-step.active{display:block}.auth-msg{font-size:12px;margin-top:8px}.auth-msg.err{color:#dc2626}.auth-msg.ok{color:#059669}
 .rate-in{width:90px;padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;font-weight:700;color:var(--pri);font-family:inherit;outline:none;background:#fff}
 .rate-in:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
 .rate-in.custom{border-color:var(--amber);background:#fffbeb;color:var(--amber)}
 .rate-note{font-size:10.5px;color:var(--amber);margin-top:3px;font-weight:600}
+.logout-btn{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--navy);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.sync-status{font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;background:var(--bg);color:var(--muted)}
+.sync-status.ok{color:#059669}.sync-status.err{color:#dc2626}.sync-status.sync{color:#d97706}
 .lock-contact{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);text-align:center}
 .lock-contact small{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
 .lock-contact .who{font-weight:800;color:var(--navy);margin-bottom:12px;font-size:14px}
@@ -20,9 +24,6 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root {
@@ -372,17 +373,23 @@
 
 <div id="authScreen">
   <div class="auth-card">
-    <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
-    <h2>Welcome to Dhanvishta World of Business Pro</h2>
-    <input type="text" id="authName" placeholder="Your Name" style="display:none;" />
-    <input type="text" id="authPhone" placeholder="Mobile Number" />
-    <input type="password" id="authPassword" placeholder="Password" />
-    <button id="btnLogin" class="btn-auth btn-login" onclick="handleLogin()">Login</button>
-    <button id="btnRegister" class="btn-auth btn-register" onclick="toggleRegister()">Create New Account</button>
-    <button id="btnSubmitRegister" class="btn-auth btn-login" onclick="handleRegister()" style="display:none;">Register Now</button>
-    <button id="btnBackToLogin" class="btn-auth btn-register" onclick="toggleLogin()" style="display:none;">Back to Login</button>
+  <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+  <h2>Welcome to Dhanvishta World of Business Pro</h2>
+  <div id="stepPhone" class="auth-step active">
+    <input type="email" id="authEmail" placeholder="Gmail address">
+    <input type="text" id="authName" placeholder="Your Name (naye user ke liye)">
+    <button id="btnSendOtp" class="btn-auth btn-login">Send OTP</button>
+    <div id="msg1" class="auth-msg"></div>
+  </div>
+  <div id="stepOtp" class="auth-step">
+    <div id="otpSentTo" style="font-size:13px;margin-bottom:10px"></div>
+    <input type="text" id="authOtp" placeholder="6-digit OTP" maxlength="6" inputmode="numeric">
+    <button id="btnVerifyOtp" class="btn-auth btn-login">Verify & Login</button>
+    <button id="btnBackPhone" class="btn-auth btn-register">Back</button>
+    <div id="msg2" class="auth-msg"></div>
   </div>
 </div>
+</div> 
 
 <!-- ✅ PROFESSIONAL LOCK SCREEN -->
 <div id="expiredScreen">
@@ -412,7 +419,7 @@
     <div class="store-selector-wrap" style="padding: 12px; border-bottom: 1px solid rgba(255,255,255,.08); background: rgba(0,0,0,0.15);">
       <label style="display:block; font-size:10px; color:#a5b4fc; font-weight:700; text-transform:uppercase; margin-bottom:6px; letter-spacing:1px;">Active Store / Branch</label>
       <select id="storeSelector" onchange="switchStore(this.value)" style="width:100%; padding:10px; border-radius:8px; background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.2); font-family:inherit; font-weight:600; font-size:13px; outline:none; cursor:pointer;">
-        <option value="">Loading stores...</option>
+        <option value="main">Main Store</option>
       </select>
       <button class="btn btn-accent btn-sm" style="width:100%; justify-content:center; margin-top:8px; padding:8px; font-size:11.5px; background:var(--pri); color:#fff; border:none;" onclick="addNewStore()">+ Add New Store</button>
     </div>
@@ -447,7 +454,7 @@
         <div><div class="page-title" id="pageTitle">Dashboard</div><div class="page-sub" id="pageSub">Business overview at a glance</div></div>
       </div>
       <div class="topbar-right">
-        <div class="clock" id="clock"></div>
+        <div id="syncStatus" class="sync-status"></div><div class="clock" id="clock"></div>
         <div class="avatar" id="userAvatar">A</div>
       </div>
     </header>
@@ -696,6 +703,10 @@
 <div class="toast-wrap" id="toastWrap"></div>
 
 <script>
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.body.classList.remove('sidebar-open');
+}
 function hideSplash() {
   const s = document.getElementById('splashScreen');
   if (!s) return;
@@ -707,271 +718,182 @@ window.addEventListener('load', () => setTimeout(hideSplash, 1500));
 window.addEventListener('pageshow', () => setTimeout(hideSplash, 300));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(hideSplash, 300); });
 
-const firebaseConfig = {
-  apiKey: "AIzaSyDiwz-iz2-GzXiFnC0b93SAtn-dD63u9qY",
-  authDomain: "dhanvista-billing-app.firebaseapp.com",
-  databaseURL: "https://dhanvista-billing-app-default-rtdb.firebaseio.com",
-  projectId: "dhanvista-billing-app",
-  storageBucket: "dhanvista-billing-app.firebasestorage.app",
-  messagingSenderId: "357803812993",
-  appId: "1:357803812993:web:d9a6dd703599a119f00580",
-  measurementId: "G-BWNK0H71J9"
-};
+/* ================= DHANVISHTA API BACKEND ================= */
+// ⚠️ APNA NGROK URL YAHAN DAALO (jo Colab se mila tha)
+const API_BASE = "https://dormitory-clobber-passerby.ngrok-free.dev";
 
-let fdb = null;
-let currentTenantId = null;
-let isPulling = false;
-let cloudStoresMeta = {};
+let AUTH_TOKEN = localStorage.getItem('authToken') || '';
+let currentTenantId = 'me';
+let cloudStoresMeta = { 'main': 'Main Store' };
+let fdb = null, isPulling = false;
 
-async function initCloud(userId, userPhone) {
-  const identifier = userPhone || userId; 
-  if (!identifier) return;
-  currentTenantId = firebase.auth().currentUser ? firebase.auth().currentUser.uid : null; if (!currentTenantId) return;
-  try {
-    if (typeof firebase !== 'undefined') {
-      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-      fdb = firebase.database();
-      
-      // ✅ ADMIN ACCOUNT LOCK CHECK (Foolproof for String & Boolean)
-      const lockRef = fdb.ref('users/' + currentTenantId + '/meta/isLocked');
-      
-      const checkLock = (val) => {
-          if (!val) return false;
-          if (val === true || val === "true") return true;
-          if (typeof val === 'string' && (val.includes('"isLocked": true') || val.includes('"isLocked":true'))) return true;
-          return false;
-      };
-
-      // 1. Real-time listener (Jo turant lock/unlock karega)
-      lockRef.on('value', snap => {
-          const isLockedNow = checkLock(snap.val());
-          const expScreen = document.getElementById('expiredScreen');
-          const mainApp = document.getElementById('mainApp');
-
-          if (isLockedNow) { expScreen.dataset.locked = '1';
-              mainApp.style.display = 'none';
-              expScreen.style.display = 'flex';
-          } else {
-              // Unlock Code
-              if (expScreen.dataset.locked === '1') {
-                  window.location.reload(); 
-              }
-          }
-      });
-
-      // 2. Initial check
-      const lockSnap = await lockRef.once('value');
-      if (checkLock(lockSnap.val())) {
-          return; 
-      }
-
-      // Save user phone in meta
-      fdb.ref('users/' + currentTenantId + '/meta/phone').set(identifier);
-
-      const storesSnap = await fdb.ref('users/' + currentTenantId + '/meta/stores').once('value');
-      let cloudStores = storesSnap.val();
-      if (!cloudStores) {
-         const defaultStoreId = 'store_' + Date.now();
-         cloudStores = { [defaultStoreId]: 'Main Store' };
-         await fdb.ref('users/' + currentTenantId + '/meta/stores').set(cloudStores);
-      }
-      cloudStoresMeta = cloudStores;
-      if (!currentStoreId || !cloudStores[currentStoreId]) {
-        currentStoreId = Object.keys(cloudStores)[0]; 
-        localStorage.setItem('activeStoreId', currentStoreId);
-        STORAGE_KEY = 'invbillpro_v2_empty_' + currentStoreId;
-        state = loadState(); 
-      }
-      const sel = document.getElementById('storeSelector');
-      if (sel) sel.innerHTML = Object.entries(cloudStores).map(([id, name]) => `<option value="${id}" ${id === currentStoreId ? 'selected' : ''}>${name}</option>`).join('');
-      pullFromCloud(null).then(() => attachRealtimeListener(null));
-    }
-  } catch (e) { console.error("Firebase init error:", e); }
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true', ...(opts.headers || {}) };
+  if (AUTH_TOKEN) headers['Authorization'] = 'Bearer ' + AUTH_TOKEN;
+  const res = await fetch(API_BASE + path, {
+    ...opts, headers,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (res.status === 401 && AUTH_TOKEN && !path.startsWith('/api/auth/otp')) {
+    ['authToken','userName','userEmail'].forEach(k => localStorage.removeItem(k));
+    location.reload();
+    throw new Error('Session expired');
+  }
+  if (res.status === 402) {
+    document.getElementById('expiredScreen').style.display = 'flex';
+    document.getElementById('mainApp').style.display = 'none';
+    throw new Error('Subscription expired');
+  }
+  if (!res.ok) {
+    let msg = 'Server error';
+    try { msg = (await res.json()).detail || msg; } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
 }
 
-async function pullFromCloud(oldUserId) {
-  if (!fdb || !currentTenantId || !currentStoreId) return;
-  isPulling = true;
+function setSyncStatus(cls, text) {
+  const el = document.getElementById('syncStatus');
+  if (el) { el.className = 'sync-status ' + cls; el.textContent = text; }
+}
+
+/* -------- OTP LOGIN -------- */
+async function handleSendOtp() {
+  const emailEl = document.getElementById('authEmail');
+  const email = (emailEl.value || '').trim().toLowerCase();
+  const msg1 = document.getElementById('msg1');
+  if (!email || !email.includes('@')) {
+    msg1.textContent = 'Sahi email daalo'; msg1.className = 'auth-msg err'; return;
+  }
+  const btn = document.getElementById('btnSendOtp');
+  btn.disabled = true; btn.innerText = 'Bhej rahe hain...'; msg1.textContent = '';
   try {
-    let snap = await fdb.ref(`users/${currentTenantId}/stores/${currentStoreId}/appData`).once('value');
-    let cloudData = snap.val();
-    if (!cloudData && oldUserId) {
-      const storesCount = Object.keys(cloudStoresMeta).length;
-      if (storesCount <= 1) {
-        const oldTenantId = CryptoJS.SHA256(oldUserId + "DhanvishtaSecretKey@2026").toString().substring(0, 16);
-        const oldSnap = await fdb.ref('users/' + oldTenantId + '/appData').once('value');
-        if (oldSnap.val()) {
-          cloudData = oldSnap.val();
-          await fdb.ref(`users/${currentTenantId}/stores/${currentStoreId}/appData`).set(cloudData);
-          toast("Old data was migrated successfully!", "ok");
-        }
-      }
+    await api('/api/auth/otp/send', { method: 'POST', body: { email } });
+    document.getElementById('stepPhone').classList.remove('active');
+    document.getElementById('stepOtp').classList.add('active');
+    document.getElementById('otpSentTo').textContent = '📧 ' + email + ' par OTP bheja gaya';
+    document.getElementById('msg2').textContent = 'Gmail inbox check karein (Spam bhi dekho)';
+    document.getElementById('msg2').className = 'auth-msg ok';
+    window._otpEmail = email;
+  } catch (e) {
+    msg1.textContent = e.message; msg1.className = 'auth-msg err';
+    btn.disabled = false; btn.innerText = 'Send OTP';
+  }
+}
+
+async function handleVerifyOtp() {
+  const code = (document.getElementById('authOtp').value || '').trim();
+  const name = (document.getElementById('authName').value || '').trim();
+  const msg2 = document.getElementById('msg2');
+  if (code.length < 6) {
+    msg2.textContent = '6-digit OTP daalo'; msg2.className = 'auth-msg err'; return;
+  }
+  const btn = document.getElementById('btnVerifyOtp');
+  btn.disabled = true; btn.innerText = 'Verify...';
+  try {
+    const res = await api('/api/auth/otp/verify', {
+      method: 'POST', body: { email: window._otpEmail, code, name: name || undefined }
+    });
+    AUTH_TOKEN = res.access_token;
+    localStorage.setItem('authToken', AUTH_TOKEN);
+    localStorage.setItem('userEmail', res.user.email);
+    localStorage.setItem('userName', res.user.name || 'User');
+    location.reload();
+  } catch (e) {
+    msg2.textContent = e.message; msg2.className = 'auth-msg err';
+    btn.disabled = false; btn.innerText = 'Verify & Login';
+  }
+}
+
+function resetActivation() {
+  if (!confirm('Logout kar dein?')) return;
+  ['authToken','userName','userEmail','activeStoreId'].forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+
+// Purani functions ko khali kar do
+window.handleLogin = handleVerifyOtp;
+window.handleRegister = handleVerifyOtp;
+window.toggleRegister = () => {};
+window.toggleLogin = () => {};
+window.resetActivation = resetActivation;
+window.resetActivationNew = resetActivation;
+window.resetActivationOld = resetActivation;
+
+/* -------- CLOUD SYNC -------- */
+async function initCloud() {
+  try {
+    const res = await api('/api/state');
+    if (res.data && Object.keys(res.data).length > 0) {
+      state = migrate(res.data);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
     }
-    if (cloudData) {
-      state = migrate(cloudData);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderPage(CUR);
-      updateBadges();
-    } else {
-      fdb.ref(`users/${currentTenantId}/stores/${currentStoreId}/appData`).set(state);
-    }
-  } catch (e) { console.warn('Cloud pull failed:', e); }
-  isPulling = false;
+    renderPage(CUR);
+    updateBadges();
+    setSyncStatus('ok', '● Online');
+  } catch (e) {
+    console.error('Cloud load failed:', e);
+    setSyncStatus('err', '● Offline');
+  }
 }
 
 let syncTimeout;
 function syncToCloud() {
-  if (!fdb || !currentTenantId || !currentStoreId || isPulling) return;
+  if (!AUTH_TOKEN) return;
   clearTimeout(syncTimeout);
-  syncTimeout = setTimeout(() => {
-    fdb.ref(`users/${currentTenantId}/stores/${currentStoreId}/appData`).set(state).catch(e => console.warn('Cloud sync failed:', e));
-  }, 2000);
-}
-
-function attachRealtimeListener(oldUserId) {
-  if (!fdb || !currentTenantId || !currentStoreId) return;
-  fdb.ref(`users/${currentTenantId}/stores/${currentStoreId}/appData`).off();
-  fdb.ref(`users/${currentTenantId}/stores/${currentStoreId}/appData`).on('value', (snapshot) => {
-    if (isPulling) return;
-    const cloudData = snapshot.val();
-    if (cloudData && JSON.stringify(cloudData) !== JSON.stringify(state)) {
-      isPulling = true;
-      state = migrate(cloudData);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderPage(CUR);
-      updateBadges();
-      isPulling = false;
+  setSyncStatus('sync', '● Saving...');
+  syncTimeout = setTimeout(async () => {
+    try {
+      await api('/api/state', { method: 'PUT', body: { data: state } });
+      setSyncStatus('ok', '● Saved');
+    } catch (e) {
+      setSyncStatus('err', '● Save failed');
     }
-  });
+  }, 1500);
 }
 
-window.switchStore = async function(newStoreId) {
-  if (newStoreId === currentStoreId) return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  if (fdb && currentTenantId) {
-    try { await fdb.ref(`users/${currentTenantId}/stores/${currentStoreId}/appData`).set(state); } catch(e) {}
-  }
-  currentStoreId = newStoreId;
-  localStorage.setItem('activeStoreId', currentStoreId);
-  STORAGE_KEY = 'invbillpro_v2_empty_' + currentStoreId;
-  state = loadState();
-  reportStoreFilter = 'current';
-  reportState = null;
-  allStoresDataCache = null;
-  const sideSel = document.getElementById('storeSelector');
-  if (sideSel) sideSel.value = currentStoreId;
-  const repSel = $('#repStore');
-  if (repSel) { repSel.dataset.lastMeta = ''; repSel.dataset.lastCur = ''; }
-  renderPage(CUR);
-  updateBadges();
-  await pullFromCloud(localStorage.getItem('userId'));
-  attachRealtimeListener(localStorage.getItem('userId'));
-  toast("Store changed successfully!", "ok");
-};
+function pullFromCloud() { return initCloud(); }
+function attachRealtimeListener() {}
+function simpleSwitchStore() { toast('Ek hi store chal raha hai abhi', 'ok'); }
+function simpleAddStore() { toast('Multi-store coming soon', 'ok'); }
 
-window.addNewStore = async function() {
-  if (!fdb || !currentTenantId) return;
-  const name = prompt("Enter new Store / Branch name (e.g., Branch 2, Warehouse):");
-  if (!name || !name.trim()) return;
-  const newId = 'store_' + Date.now();
-  await fdb.ref(`users/${currentTenantId}/meta/stores/${newId}`).set(name.trim());
-  await fdb.ref(`users/${currentTenantId}/stores/${newId}/appData`).set({
-    settings: Object.assign({}, state.settings, { name: name.trim(), prefix: 'INV', nextNo: 1001 }),
-    ingredients: [], menu: [], products: [], bills: [], parties: [], purchases: [], expenses: [], heldBills: []
-  });
-  cloudStoresMeta[newId] = name.trim();
-  const sel = document.getElementById('storeSelector');
-  const opt = document.createElement('option');
-  opt.value = newId; opt.textContent = name.trim();
-  sel.appendChild(opt);
-  switchStore(newId);
-};
-
-window.closeSidebar = function() {
-  document.getElementById('sidebar').classList.remove('open');
-  document.body.classList.remove('sidebar-open');
-};
-
-function resetActivation() { return resetActivationNew(); }
-function resetActivationOld() {
-    if(confirm("Are you sure you want to log out?")) {
-        localStorage.removeItem('userId');
-        localStorage.removeItem('userPhone');
-        localStorage.removeItem('userName');
-        localStorage.removeItem('activeStoreId');
-        location.reload();
-    }
-}
-
-function toggleRegister() {
-  document.getElementById('authName').style.display = 'block';
-  document.getElementById('btnLogin').style.display = 'none';
-  document.getElementById('btnRegister').style.display = 'none';
-  document.getElementById('btnSubmitRegister').style.display = 'block';
-  document.getElementById('btnBackToLogin').style.display = 'block';
-}
-function toggleLogin() {
-  document.getElementById('authName').style.display = 'none';
-  document.getElementById('btnLogin').style.display = 'block';
-  document.getElementById('btnRegister').style.display = 'block';
-  document.getElementById('btnSubmitRegister').style.display = 'none';
-  document.getElementById('btnBackToLogin').style.display = 'none';
-}
-
-/*DHANVI_AUTH*/
-const toEmail = (p) => String(p).replace(/\D/g, '') + '@dhanvishta.app';
-async function handleRegister() {
-  const name = $('#authName').value.trim(), phone = $('#authPhone').value.trim(), pw = $('#authPassword').value;
-  if (!name || phone.replace(/\D/g, '').length < 10 || pw.length < 6) return toast('Naam, 10 digit mobile aur 6+ char password daalo', 'err');
-  const btn = $('#btnSubmitRegister'); btn.disabled = true; btn.innerText = 'Creating...';
-  try {
-    localStorage.setItem('userName', name); localStorage.setItem('userPhone', phone);
-    await firebase.auth().createUserWithEmailAndPassword(toEmail(phone), pw);
-  } catch (e) {
-    toast(e.code === 'auth/email-already-in-use' ? 'Ye number pehle se registered hai' : e.message, 'err');
-    btn.disabled = false; btn.innerText = 'Register Now';
-  }
-}
-async function handleLogin() {
-  const phone = $('#authPhone').value.trim(), pw = $('#authPassword').value;
-  if (!phone || !pw) return toast('Phone & password daalo', 'err');
-  const btn = $('#btnLogin'); btn.disabled = true; btn.innerText = 'Logging in...';
-  try {
-    localStorage.setItem('userPhone', phone);
-    await firebase.auth().signInWithEmailAndPassword(toEmail(phone), pw);
-  } catch (e) { toast('Number ya password galat hai', 'err'); btn.disabled = false; btn.innerText = 'Login'; }
-}
-function resetActivationNew() {
-  if (!confirm('Are you sure you want to log out?')) return;
-  localStorage.removeItem('activeStoreId');
-  firebase.auth().signOut().finally(() => location.reload());
-}
-// 30 din free trial (account creation se) ya admin ne subscription/expiresAt (ms) set kiya ho
-function checkSubscription(user) {
-  const trialEnd = new Date(user.metadata.creationTime).getTime() + 30 * 864e5;
-  firebase.database().ref('users/' + user.uid + '/subscription/expiresAt').on('value', s => {
-    const ex = $('#expiredScreen'); if (ex.dataset.locked === '1') return;
-    const ok = Date.now() < Math.max(trialEnd, Number(s.val()) || 0);
-    ex.style.display = ok ? 'none' : 'flex'; $('#mainApp').style.display = ok ? 'flex' : 'none';
-  });
-}
+/* -------- BOOT -------- */
 window.addEventListener('DOMContentLoaded', () => {
-  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-  firebase.auth().onAuthStateChanged(user => {
-    if (!user) { $('#authScreen').style.display = 'flex'; $('#mainApp').style.display = 'none'; return; }
-    $('#authScreen').style.display = 'none';
-    const n = localStorage.getItem('userName') || 'A', av = document.querySelector('.avatar');
-    if (av) av.textContent = n.charAt(0).toUpperCase();
-    $('#mainApp').style.display = 'flex';
-    initCloud(user.uid, localStorage.getItem('userPhone'));
-    checkSubscription(user);
-    setTimeout(() => { if (CUR === 'dashboard') drawSalesChart(); }, 80);
+  window.switchStore = simpleSwitchStore;
+  window.addNewStore = simpleAddStore;
+
+  const btnSend = document.getElementById('btnSendOtp');
+  if (btnSend) btnSend.onclick = handleSendOtp;
+  const btnVerify = document.getElementById('btnVerifyOtp');
+  if (btnVerify) btnVerify.onclick = handleVerifyOtp;
+  const btnBack = document.getElementById('btnBackPhone');
+  if (btnBack) btnBack.onclick = () => {
+    document.getElementById('stepPhone').classList.add('active');
+    document.getElementById('stepOtp').classList.remove('active');
+  };
+  const otpIn = document.getElementById('authOtp');
+  if (otpIn) otpIn.addEventListener('keydown', e => { if (e.key === 'Enter') handleVerifyOtp(); });
+  const emailIn = document.getElementById('authEmail');
+  if (emailIn) emailIn.addEventListener('keydown', e => { if (e.key === 'Enter') handleSendOtp(); });
+
+  if (!AUTH_TOKEN) {
+    document.getElementById('authScreen').style.display = 'flex';
+    document.getElementById('mainApp').style.display = 'none';
+    return;
+  }
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'flex';
+  const nm = localStorage.getItem('userName') || 'User';
+  const av = document.querySelector('.avatar');
+  if (av) av.textContent = nm.charAt(0).toUpperCase();
+
+  initCloud().then(() => {
+    setTimeout(() => { if (CUR === 'dashboard') drawSalesChart(); }, 100);
   });
 });
-['authPhone', 'authPassword'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); }));
 
-document.getElementById('fakePayBtn').addEventListener('click', () => {
-  toast("Please contact Abhishek on WhatsApp to pay ₹499/- and unlock your account.", "ok");
+document.getElementById('fakePayBtn')?.addEventListener('click', () => {
+  toast("Contact Abhishek on WhatsApp: 95556 13854", "ok");
 });
 
 const $ = (s) => document.querySelector(s);
@@ -1335,7 +1257,7 @@ function renderBilling() {
   const items = state.products.filter(m => (activeCategory === 'All' || (m.cat || 'General') === activeCategory) && (!q || (m.name + ' ' + (m.sku || '')).toLowerCase().includes(q)));
   const qWrap = $('#quickAddWrap');
   if (items.length === 0 && q.length > 0) { qWrap.style.display = 'block'; $('#quickAddName').textContent = q; } else { qWrap.style.display = 'none'; }
-  $('#menuGrid').innerHTML = items.map(m => `<div class="menu-card ${m.stock > 0 ? '' : 'unavailable'}" data-id="${m.id}"><div class="menu-emoji">📦</div><div class="menu-name">${esc(m.name)}</div><div class="menu-price">${fmt(custRate(m.id, $('#custSel').value))}</div><div class="menu-cat">${fmtInt(m.stock)} ${esc(m.unit)} in stock</div></div>`).join('') || `<div class="empty-state" style="display:${q ? 'none' : 'block'}">No items.</div>`;
+  $('#menuGrid').innerHTML = items.map(m => `<div class="menu-card ${m.stock > 0 ? '' : 'unavailable'}" data-id="${m.id}"><div class="menu-emoji">📦</div><div class="menu-name">${esc(m.name)}</div><div class="menu-price">${fmt(custRate(m.id, $('#custSel').value))}</div><div class="menu-cat">${m.isService ? 'Service' : fmtInt(m.stock) + ' ' + esc(m.unit) + ' in stock'}</div></div>`).join('') || `<div class="empty-state" style="display:${q ? 'none' : 'block'}">No items.</div>`;
   $$('.menu-card').forEach(card => card.addEventListener('click', () => addToCart(card.dataset.id)));
   renderCart();
 }
@@ -1931,7 +1853,7 @@ function renderOutstanding() {
 function renderInventory() {
   const q = ($('#invSearch').value || '').toLowerCase();
   const list = state.products.filter(i => !q || (i.name + ' ' + (i.sku || '') + ' ' + (i.cat || '')).toLowerCase().includes(q));
-  $('#invSummary').innerHTML = `<div class="ss-item">Items<b>${fmtInt(state.products.length)}</b></div><div class="ss-item">Stock Value (Cost)<b>${fmt(sum(state.products, i => i.stock * i.cost))}</b></div><div class="ss-item">Retail Value<b>${fmt(sum(state.products, i => i.stock * i.price))}</b></div>`;
+  $('#invSummary').innerHTML = `<div class="ss-item">Items<b>${fmtInt(state.products.length)}</b></div><div class="ss-item">Stock Value (Cost)<b>${fmt(sum(state.products, i => i.stock * i.cost))}</b></div><div class="ss-item">Retail Value<b>${fmt(sum(state.products.filter(i => !i.isService), i => i.stock * i.price))}</b></div>`;
   $('#invBody').innerHTML = list.map(i => { const st = i.stock <= 0 ? ['tag-out', 'Out'] : i.stock <= i.min ? ['tag-low', 'Low'] : ['tag-ok', 'OK'];
     return `<tr><td><b>${esc(i.name)}</b>${i.sku ? `<br><span style="font-size:11px;color:var(--muted)">${esc(i.sku)}</span>` : ''}</td><td>${esc(i.cat || 'General')}</td><td>${esc(i.unit)}</td><td class="num">${fmtInt(i.stock)}</td><td class="num">${fmtInt(i.min)}</td><td class="num">${fmt(i.cost)}</td><td class="num">${fmt(i.price)}</td><td class="num">${fmt(i.stock * i.cost)}</td><td><span class="tag ${st[0]}">${st[1]}</span></td><td><div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="itemForm('${i.id}')">Edit</button><button class="btn btn-ghost btn-sm" onclick="adjustStock('${i.id}')">±Stock</button><button class="btn btn-danger btn-sm" onclick="delItem('${i.id}')">✕</button></div></td></tr>`; }).join('') || `<tr><td colspan="10"><div class="empty-state">Add items</div></td></tr>`;
 }
@@ -2561,15 +2483,15 @@ window.dvSvc={
   del:function(id){
     if(!confirm('Delete this service?'))return;
     state.services=svcs().filter(function(x){return x.id!==id});
-    if(Array.isArray(state.ingredients))state.ingredients=state.ingredients.filter(function(i){return i.serviceId!==id});
+    if(Array.isArray(state.products))state.products=state.products.filter(function(i){return i.serviceId!==id});
     save();render();
   },
   bill:function(id,silent){
     var s=svcs().find(function(x){return x.id===id});if(!s)return;
-    if(!Array.isArray(state.ingredients))state.ingredients=[];
-    var ex=state.ingredients.find(function(i){return i.serviceId===id});
-    var it=Object.assign({},ex||{},{id:ex?ex.id:'svc_'+id,serviceId:id,name:s.name,category:'Services',unit:'service',stock:999999,min:0,minStock:0,cost:0,price:s.rate,sellPrice:s.rate,gst:s.gst,gstRate:s.gst,hsn:s.sac,sac:s.sac,isService:true});
-    if(!ex)state.ingredients.push(it);else Object.assign(ex,it);
+    if(!Array.isArray(state.products))state.products=[];
+    var ex=state.products.find(function(i){return i.serviceId===id});
+    var it=Object.assign({},ex||{},{id:ex?ex.id:'svc_'+id,serviceId:id,name:s.name,sku:'',cat:'Services',unit:'service',stock:999999,min:0,cost:0,price:s.rate,gst:s.gst,sac:s.sac,isService:true});
+    if(!ex)state.products.push(it);else Object.assign(ex,it);
     s.inBilling=true;save();render();
     try{renderPage(CUR)}catch(e){}
     if(!silent)say('Added to billing','ok');
