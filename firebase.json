@@ -1,0 +1,15 @@
+{
+  "firestore": {
+    "rules": "dhanvishta/backend/firestore.rules"
+  },
+  "hosting": {
+    "public": "dhanvishta",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "launcher.py",
+      "backend/firestore.rules"
+    ]
+  }
+}

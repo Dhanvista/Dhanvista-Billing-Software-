@@ -1,0 +1,132 @@
+:root {
+  color: #17213d;
+  background: #f3f5fc;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 86% 4%, rgba(128, 112, 255, .1), transparent 34%),
+    linear-gradient(145deg, #f8f9ff 0%, #f3f5fc 60%, #f5f2ff 100%);
+  color: #17213d;
+}
+
+header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #10152f, #25205b 78%, #443085);
+  box-shadow: 0 15px 34px rgba(16, 21, 47, .2), inset 0 1px rgba(255, 255, 255, .12);
+}
+
+header::after {
+  content: "";
+  position: absolute;
+  width: 250px;
+  height: 250px;
+  right: max(5%, calc((100vw - 1200px) / 2));
+  top: -190px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 50%;
+  box-shadow: 0 0 0 22px rgba(255, 255, 255, .035), 0 0 0 52px rgba(255, 255, 255, .025);
+  pointer-events: none;
+}
+
+header > * {
+  position: relative;
+  z-index: 1;
+}
+
+main {
+  perspective: 1400px;
+}
+
+.card {
+  border-color: rgba(220, 227, 241, .92);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fff, #fafaff);
+  box-shadow: 0 16px 38px rgba(31, 42, 84, .09), 0 3px 9px rgba(31, 42, 84, .05), inset 0 1px #fff;
+}
+
+.login {
+  transform: perspective(1100px) rotateX(1deg);
+}
+
+button {
+  background: linear-gradient(120deg, #5c61f4, #9658e9);
+  box-shadow: 0 8px 18px rgba(98, 91, 246, .22), inset 0 1px rgba(255, 255, 255, .3);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+button.secondary {
+  background: linear-gradient(120deg, #efefff, #e8e7ff);
+  box-shadow: 0 5px 13px rgba(63, 74, 145, .09), inset 0 1px #fff;
+}
+
+button.danger {
+  background: linear-gradient(120deg, #fff0f0, #ffe5e5);
+  box-shadow: 0 5px 13px rgba(153, 27, 27, .07), inset 0 1px #fff;
+}
+
+input,
+textarea,
+select {
+  border-color: #dce3f0;
+  background: linear-gradient(145deg, #fff, #fafbff);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: #7772f5;
+  box-shadow: 0 0 0 4px rgba(98, 91, 246, .11), 0 5px 12px rgba(31, 42, 84, .06);
+}
+
+th {
+  background: #f7f8ff;
+}
+
+tbody tr {
+  transition: background .16s ease;
+}
+
+tbody tr:hover {
+  background: #f7f7ff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:not(.login):hover {
+    transform: translateY(-2px) translateZ(4px);
+    box-shadow: 0 20px 42px rgba(31, 42, 84, .12), inset 0 1px #fff;
+  }
+
+  button:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+    box-shadow: 0 12px 24px rgba(98, 91, 246, .28), inset 0 1px rgba(255, 255, 255, .35);
+  }
+}
+
+@media (max-width: 650px) {
+  .login {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: .01ms !important;
+  }
+}
+
+@media print {
+  body,
+  header,
+  .card {
+    background: #fff !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'abhiks239@gmail.com';
+    }
+
+    function hasAppAccess(uid) {
+      let profile = get(/databases/$(database)/documents/users/$(uid));
+      return request.auth != null
+        && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && profile.data.get('accessEnabled', true) == true
+        && (profile.data.get('isPaid', false) == true
+          || profile.data.get('freePlanExpired', false) == false);
+    }
+
+    match /users/{uid} {
+      allow get: if request.auth != null
+        && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.get('isPaid', false) == false;
+      allow update: if isAdmin()
+        || (request.auth != null && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'business', 'email', 'phone']));
+      allow delete: if isAdmin();
+    }
+
+    match /users/{uid}/{document=**} {
+      allow read, write: if hasAppAccess(uid);
+    }
+
+    match /appConfig/{configId} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

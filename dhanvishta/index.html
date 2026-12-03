@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover" />
+<meta name="theme-color" content="#12103a" />
+<title>Dhanvishta Billing App</title>
+<link rel="stylesheet" href="frontend/css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --navy: #12103a; --navy-2: #1e1b4b; --pri: #4f46e5; --pri-2: #7c3aed; --soft: #eef2ff;
+    --accent: #4f46e5; --green: #059669; --red: #dc2626; --amber: #d97706; --blue: #2563eb;
+    --text: #111827; --muted: #6b7280; --line: #e5e7eb; --bg: #f5f6fb; --card: #ffffff; --radius: 16px;
+    --sh: 0 1px 2px rgba(16,24,40,.05), 0 6px 18px rgba(16,24,40,.06);
+  }
+  body.dark-mode {
+    --navy: #020617; --navy-2: #0f172a; --soft: #1e1b4b; --text: #f8fafc; --muted: #94a3b8;
+    --line: #334155; --bg: #0f172a; --card: #1e293b; --sh: 0 1px 2px rgba(0,0,0,.3);
+  }
+  body.dark-mode .topbar { background: rgba(30,41,59,.88); }
+  body.dark-mode .sidebar { background: linear-gradient(180deg, #020617, #0f172a); }
+  body.dark-mode input, body.dark-mode select, body.dark-mode .btn-ghost, body.dark-mode .modal { background: #0f172a; color: #f8fafc; border-color: #334155; }
+  body.dark-mode .modal-close { color: #f8fafc; }
+  body.dark-mode .summary-strip { background: #1e293b; }
+  body.dark-mode .cart-summary { background: #0f172a; }
+  body.dark-mode .cart-item { border-bottom-color: #334155; }
+  body.dark-mode thead th { background: #0f172a; }
+  body.dark-mode .cart-item-price, body.dark-mode .menu-cat { color: #94a3b8; }
+  body.dark-mode .toast { background: #334155; color: #fff; }
+  body.dark-mode .modal-head { background: var(--card); }
+  body.dark-mode .invoice-screen { background: var(--bg); }
+
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; overscroll-behavior: none; transition: background 0.3s, color 0.3s; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-thumb { background: #c7cbe0; border-radius: 8px; }
+
+  #splashScreen { position: fixed; inset: 0; background: linear-gradient(160deg, var(--navy), var(--navy-2) 60%, #3b2a8f); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .5s ease, visibility .5s; }
+  #splashScreen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  #splashScreen img {
+    width: 120px; height: 120px; object-fit: contain; margin-bottom: 20px;
+    animation: pulseLogo 2s infinite;
+    background: transparent !important;
+    -webkit-backface-visibility: hidden; backface-visibility: hidden;
+    transform: translateZ(0); will-change: transform;
+    border: 0; outline: 0;
+  }
+  #splashScreen h2 { color: #fff; font-size: 26px; letter-spacing: 1px; font-weight: 800; }
+  #splashScreen p { color: #c4b5fd; font-size: 12px; margin-top: 6px; letter-spacing: 2px; text-transform: uppercase; }
+  @keyframes pulseLogo { 0%, 100% { transform: scale(1) translateZ(0); } 50% { transform: scale(1.06) translateZ(0); } }
+
+  #authScreen { display: none; position: fixed; inset: 0; background: linear-gradient(160deg, var(--navy), var(--navy-2) 60%, #3b2a8f); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .auth-card { background: var(--card); padding: 32px 22px; border-radius: 20px; max-width: 380px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,.45); text-align: center; }
+  .auth-card img { height: 70px; margin-bottom: 15px; object-fit: contain; }
+  .auth-card h2 { font-size: 20px; font-weight: 800; margin-bottom: 20px; color: var(--text); }
+  .auth-card input { width: 100%; padding: 14px; margin-bottom: 15px; border-radius: 10px; border: 1.5px solid var(--line); font-size: 14px; outline: none; font-family: inherit; background: var(--bg); color: var(--text); }
+  .auth-card input:focus { border-color: var(--pri); }
+  .btn-auth { width: 100%; padding: 14px; border-radius: 10px; font-weight: 700; font-size: 15px; border: none; cursor: pointer; margin-bottom: 10px; transition: .2s; }
+  .btn-login { background: linear-gradient(135deg, var(--pri), var(--pri-2)); color: #fff; }
+  .btn-register { background: var(--soft); color: var(--pri); }
+  .btn-auth:disabled { opacity: .7; cursor: not-allowed; }
+
+  #expiredScreen { display: none; position: fixed; inset: 0; background: var(--navy); z-index: 99999; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .lock-card { background: #fff; padding: 30px 20px; border-radius: 20px; max-width: 350px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  .lock-icon { font-size: 50px; margin-bottom: 15px; }
+  .lock-card h2 { color: var(--red); font-size: 20px; margin-bottom: 10px; font-weight: 800; }
+  .lock-card p { color: var(--muted); font-size: 14px; margin-bottom: 25px; line-height: 1.5; }
+  .pay-btn { width: 100%; padding: 15px; font-size: 16px; background: var(--red); color: #fff; border-radius: 12px; font-weight: 700; border: none; cursor: pointer; margin-bottom: 15px; }
+
+  .app { display: none; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  .sidebar { width: 252px; background: linear-gradient(180deg, var(--navy), var(--navy-2)); color: #c7cbe6; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; transition: transform .25s ease; }
+  .brand { padding: 22px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .brand-logo { width: 46px; height: 46px; border-radius: 12px; object-fit: contain; background: #fff; padding: 4px; }
+  .brand-text h1 { font-size: 16px; color: #fff; font-weight: 800; letter-spacing: .3px; }
+  .brand-text span { font-size: 10.5px; color: #a5b4fc; letter-spacing: 1.2px; text-transform: uppercase; }
+  .nav { padding: 14px 12px; flex: 1; overflow-y: auto; }
+  .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.4px; color: #7c83b8; padding: 14px 12px 8px; font-weight: 700; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 11px; color: #b4bbe0; font-size: 13.5px; font-weight: 500; cursor: pointer; margin-bottom: 3px; transition: all .15s; border: none; background: none; width: 100%; text-align: left; font-family: inherit; }
+  .nav-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .nav-item.active { background: linear-gradient(135deg, var(--pri), var(--pri-2)); color: #fff; font-weight: 700; box-shadow: 0 6px 16px rgba(79,70,229,.45); }
+  .nav-ico { font-size: 16px; width: 20px; text-align: center; }
+  .nav-badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; }
+  .sidebar-foot { padding: 16px; border-top: 1px solid rgba(255,255,255,.08); font-size: 11px; color: #7c83b8; line-height: 1.6; text-align: center; }
+  .sidebar-foot b { color: #fff; display: block; margin-bottom: 4px; font-size: 12px; }
+  .sidebar-foot a { color: #a5b4fc; text-decoration: none; display: block; margin-top: 4px; }
+
+  .main { flex: 1; margin-left: 252px; display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .topbar { background: rgba(255,255,255,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding: 0 28px; height: 66px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; transition: background 0.3s; }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar-logo { height: 35px; object-fit: contain; display: none; }
+  .hamburger { display: none; background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text); }
+  .page-title { font-size: 18px; font-weight: 800; }
+  .page-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .clock { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--bg); padding: 7px 12px; border-radius: 20px; }
+  .account-menu { position: relative; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--pri), var(--pri-2)); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; user-select: none; text-transform: uppercase; border: 0; padding: 0; cursor: pointer; }
+  .account-menu-popup { position: absolute; top: calc(100% + 10px); right: 0; min-width: 150px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.16); z-index: 80; }
+  .account-menu-popup button { width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; font: inherit; font-size: 13px; cursor: pointer; }
+  .account-menu-popup button:hover, .account-menu-popup button:focus { background: var(--soft); color: var(--pri); outline: none; }
+  .content { padding: 24px 28px 80px; flex: 1; }
+
+  .app-footer { text-align: center; padding: 25px 15px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); background: var(--card); margin-top: auto; }
+  .app-footer b { color: var(--text); font-size: 15px; font-weight: 800; letter-spacing: .5px; }
+  .footer-contact { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+  .footer-contact a { display: inline-flex; align-items: center; gap: 5px; background: var(--bg); color: var(--navy); border: 1px solid var(--line); padding: 8px 14px; border-radius: 20px; text-decoration: none; font-weight: 600; font-size: 12px; transition: all .2s; }
+  .footer-contact a:hover { border-color: var(--pri); color: var(--pri); background: var(--soft); }
+
+  .page { display: none; animation: fade .25s ease; }
+  .page.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 22px; }
+  .kpi { background: var(--card); border-radius: var(--radius); padding: 18px; box-shadow: var(--sh); display: flex; gap: 14px; align-items: center; }
+  .kpi-ico { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-size: 20px; flex: none; background: var(--soft); color: var(--pri); }
+  .kpi.g .kpi-ico { background: #d1fae5; color: var(--green); } .kpi.b .kpi-ico { background: #dbeafe; color: var(--blue); }
+  .kpi.r .kpi-ico { background: #fee2e2; color: var(--red); } .kpi.a .kpi-ico { background: #fef3c7; color: var(--amber); }
+  .kpi-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+  .kpi-value { font-size: 21px; font-weight: 800; margin: 3px 0 1px; letter-spacing: -.4px; }
+  .kpi-foot { font-size: 11.5px; color: var(--muted); }
+  .panel { background: var(--card); border-radius: var(--radius); margin-bottom: 20px; overflow: hidden; box-shadow: var(--sh); }
+  .panel-head { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .panel-head h3 { font-size: 14.5px; font-weight: 800; } .panel-head p { font-size: 11.5px; color: var(--muted); }
+  .panel-body { padding: 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
+  .grid-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  .btn { font-family: inherit; font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 10px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: .15s; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--navy-2); color: #fff; }
+  .btn-accent { background: linear-gradient(135deg, var(--pri), var(--pri-2)); color: #fff; box-shadow: 0 4px 12px rgba(79,70,229,.3); }
+  .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--line); }
+  .btn-ghost:hover { border-color: var(--pri); color: var(--pri); }
+  .btn-green { background: #d1fae5; color: #065f46; }
+  .btn-danger { background: #fef2f2; color: var(--red); border: 1px solid #fecaca; }
+  .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; position: relative; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 500px; }
+  thead th { text-align: left; padding: 11px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); font-weight: 700; background: #f9fafb; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  tbody td { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+  tbody tr:hover { background: #fafaff; }
+  tfoot td { padding: 12px 16px; font-weight: 800; background: #f9fafb; border-top: 2px solid var(--line); }
+  th.num { text-align: right; } .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .tag-ok { background: #d1fae5; color: #065f46; } .tag-low { background: #fef3c7; color: #92400e; } .tag-out { background: #fee2e2; color: #991b1b; } .tag-blue { background: #dbeafe; color: #1e40af; }
+
+  .pos { display: grid; grid-template-columns: 1fr 410px; gap: 20px; align-items: start; }
+  .cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .cat-tab { padding: 8px 16px; border-radius: 20px; font-size: 12.5px; font-weight: 600; background: var(--card); border: 1px solid var(--line); cursor: pointer; font-family: inherit; color: var(--text); }
+  .cat-tab.active { background: var(--pri); color: #fff; border-color: var(--pri); }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .menu-card { background: var(--card); border: 1px solid transparent; border-radius: 14px; padding: 14px; cursor: pointer; box-shadow: var(--sh); transition: .15s; }
+  .menu-card:hover { border-color: var(--pri); transform: translateY(-2px); }
+  .menu-card:active { transform: scale(.98); }
+  .menu-card.unavailable { opacity: .45; pointer-events: none; }
+  .menu-emoji { font-size: 24px; margin-bottom: 8px; }
+  .menu-name { font-size: 13px; font-weight: 700; line-height: 1.3; margin-bottom: 6px; min-height: 34px; }
+  .menu-price { font-size: 15px; font-weight: 800; color: var(--pri); }
+  .menu-cat { font-size: 10.5px; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
+  .cart { position: sticky; top: 86px; }
+  .cart-list { max-height: 260px; overflow-y: auto; padding: 8px 20px; }
+  .cart-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 0; }
+  .cart-item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px dashed var(--line); }
+  .cart-item-info { flex: 1; min-width: 0; } .cart-item-name { font-size: 13px; font-weight: 600; } .cart-item-price { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+  .qty-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-weight: 700; font-size: 16px; color: var(--text); }
+  .qty-val { font-size: 14px; font-weight: 700; min-width: 18px; text-align: center; }
+  .cart-summary { padding: 16px 20px; border-top: 1px solid var(--line); background: var(--bg); }
+  .sum-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; color: var(--muted); }
+  .sum-row.total { font-size: 19px; font-weight: 800; color: var(--text); border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 12px; }
+  .cart-actions { padding: 16px 20px; display: flex; flex-direction: column; gap: 9px; }
+  .pay-modes { display: flex; gap: 8px; margin-bottom: 6px; }
+  .pay-mode { flex: 1; padding: 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); font-family: inherit; }
+  .pay-mode.active { border-color: var(--pri); background: var(--soft); color: var(--pri); }
+  .pay-mode[data-mode="Credit"].active { border-color: var(--red); background: #fef2f2; color: var(--red); }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+  .field input, .field select, .field textarea { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--line); font-size: 14px; outline: none; font-family: inherit; background: var(--bg); color: var(--text); }
+  .field input:focus, .field select:focus { border-color: var(--pri); box-shadow: 0 0 0 3px rgba(79,70,229,.12); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .search-in { padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 10px; font-size: 13px; outline: none; font-family: inherit; min-width: 170px; background: var(--bg); color: var(--text); }
+  .search-in:focus { border-color: var(--pri); }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(18,16,58,.6); display: none; align-items: center; justify-content: center; z-index: 100000; padding: 20px; backdrop-filter: blur(3px); }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--card); border-radius: 20px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; position: relative; }
+  .modal-head {
+    padding: 18px 22px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    z-index: 3;
+    box-shadow: 0 8px 12px -8px rgba(0,0,0,.12);
+    border-radius: 20px 20px 0 0;
+  }
+  .modal-head h3 { font-size: 16px; font-weight: 800; flex: 1; min-width: 0; padding-right: 10px; }
+  .modal-close {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    color: var(--text);
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex: none;
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 700;
+    transition: .15s;
+    box-shadow: 0 2px 6px rgba(0,0,0,.06);
+  }
+  .modal-close:hover, .modal-close:active { background: var(--soft); color: var(--pri); border-color: var(--pri); }
+  .modal-body { padding: 18px 22px; }
+  .modal-foot { padding: 0 22px 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .modal-foot .btn { flex: 1; justify-content: center; }
+
+  .invoice-screen { position: fixed; inset: 0; background: var(--bg); z-index: 100001; display: none; flex-direction: column; }
+  .invoice-screen.open { display: flex; }
+  .inv-header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 10px 12px; padding-top: calc(10px + env(safe-area-inset-top)); background: var(--card); border-bottom: 1px solid var(--line); z-index: 3; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+  .inv-header-title { flex: 1; font-weight: 800; font-size: 15px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv-body { flex: 1; overflow-y: auto; padding: 12px; -webkit-overflow-scrolling: touch; display: flex; justify-content: center; }
+  .inv-iframe { width: 100%; max-width: 900px; height: calc(100vh - 180px); height: calc(100dvh - 180px); min-height: 420px; border: 0; background: #fff; border-radius: 10px; display: block; box-shadow: var(--sh); }
+  .inv-footer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .inv-footer .btn { justify-content: center; }
+
+  .toast-wrap { position: fixed; bottom: 24px; right: 24px; z-index: 100010; display: flex; flex-direction: column; gap: 10px; transition: top .2s, bottom .2s; pointer-events: none; }
+  .toast { background: var(--navy-2); color: #fff; padding: 13px 18px; border-radius: 12px; font-size: 13px; border-left: 4px solid var(--pri-2); max-width: 340px; animation: slideIn .25s ease; box-shadow: var(--sh); }
+  .toast.ok { border-left-color: #10b981; } .toast.err { border-left-color: #ef4444; }
+  @keyframes slideIn { from { transform: translateX(120%); } to { transform: none; } }
+  body.modal-open .toast-wrap { top: calc(20px + env(safe-area-inset-top)); bottom: auto; }
+  body.modal-open { overflow: hidden; }
+
+  .empty-state { text-align: center; padding: 44px 20px; color: var(--muted); }
+  .empty-state .ico { font-size: 40px; opacity: .25; margin-bottom: 12px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .mb-16 { margin-bottom: 16px; }
+  .summary-strip { display: flex; gap: 26px; flex-wrap: wrap; padding: 14px 20px; background: var(--card); border-radius: 14px; margin-bottom: 16px; box-shadow: var(--sh); }
+  .summary-strip .ss-item { font-size: 12px; color: var(--muted); }
+  .summary-strip .ss-item b { display: block; font-size: 17px; color: var(--text); font-weight: 800; margin-top: 2px; }
+  .report-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .rep-btn { padding: 9px 15px; border-radius: 10px; font-size: 12.5px; font-weight: 600; background: var(--card); border: 1px solid var(--line); cursor: pointer; font-family: inherit; color: var(--text); }
+  .rep-btn.active { background: var(--pri); color: #fff; border-color: var(--pri); }
+  .date-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .date-bar .search-in { min-width: 0; }
+  .logo-prev { width: 150px; height: 95px; border: 2px dashed #c7cbe0; border-radius: 12px; display: grid; place-items: center; overflow: hidden; background: var(--bg); color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  .logo-prev img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+  .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+  input:checked + .slider { background-color: var(--green); }
+  input:checked + .slider:before { transform: translateX(20px); }
+
+  @media (max-width: 1050px) { .pos { grid-template-columns: 1fr; } .cart { position: static; } .grid-2, .grid-eq { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); } .sidebar.open { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.4); }
+    .main { margin-left: 0; } .hamburger { display: block; } .content { padding: 16px 16px 80px; } .topbar { padding: 0 16px; }
+    .topbar-logo { display: block; } .clock { display: none; } .page-sub { display: none; }
+  }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .kpi { padding: 12px; gap: 10px; flex-direction: column; align-items: flex-start; } .kpi-value { font-size: 17px; }
+    .menu-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+    .form-row { grid-template-columns: 1fr; } .modal { width: 95%; margin: 10px; }
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+  #navOverlay, #cartBar, #bottomNav { display: none; }
+  @media (hover: none) {
+    .menu-card:hover { transform: none; border-color: transparent; }
+    .btn-ghost:hover { border-color: var(--line); color: var(--text); }
+    tbody tr:hover { background: transparent; }
+  }
+  @media (max-width: 900px) {
+    .topbar { height: calc(56px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+    .page-title { font-size: 16px; }
+    .sidebar { width: 82vw; max-width: 310px; padding-top: env(safe-area-inset-top); z-index: 1001 !important; }
+    #navOverlay { position: fixed; inset: 0; background: rgba(18,16,58,.55); z-index: 1000; }
+    .sidebar.open + #navOverlay { display: block; }
+    .sidebar .nav { -webkit-overflow-scrolling: touch; }
+    body.sidebar-open { overflow: hidden; }
+    .content { padding: 14px 12px calc(96px + env(safe-area-inset-bottom)); }
+    .app-footer { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+    #bottomNav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; background: var(--card); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(16,24,40,.08); }
+    .bn-item { flex: 1; background: none; border: none; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 10.5px; font-weight: 600; color: var(--muted); border-radius: 12px; position: relative; cursor: pointer; }
+    .bn-item .bn-ico { font-size: 19px; line-height: 1; }
+    .bn-item.active { color: var(--pri); background: var(--soft); }
+    .bn-item .nav-badge { position: absolute; top: 2px; right: 12%; margin: 0; }
+    #cartBar { position: fixed; left: 10px; right: 10px; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 89; background: linear-gradient(135deg, var(--pri), var(--pri-2)); color: #fff; border-radius: 14px; padding: 13px 16px; align-items: center; justify-content: space-between; box-shadow: 0 8px 24px rgba(79,70,229,.45); font-size: 14px; font-weight: 700; cursor: pointer; }
+    #cartBar.show { display: flex; }
+    .toast-wrap { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); align-items: stretch; }
+    .toast { max-width: none; }
+    body.modal-open .toast-wrap { top: calc(20px + env(safe-area-inset-top)); bottom: auto; }
+    .field input, .field select, .field textarea, .search-in, .auth-card input { font-size: 16px; }
+    .btn { min-height: 42px; } .btn-sm { min-height: 36px; padding: 8px 12px; }
+    .qty-btn { width: 38px; height: 38px; } .pay-mode { padding: 13px 6px; }
+    .panel-head { padding: 14px; } .panel-body { padding: 14px; }
+    .panel-head .btn-row { width: 100%; } .panel-head .btn-row .search-in { flex: 1 1 140px; min-width: 0; }
+    .cat-tabs, .report-grid { flex-wrap: nowrap; overflow-x: auto; margin-left: -12px; margin-right: -12px; padding: 0 12px 6px; scrollbar-width: none; }
+    .cat-tabs::-webkit-scrollbar, .report-grid::-webkit-scrollbar { display: none; }
+    .cat-tab, .rep-btn { flex: none; }
+    #posSearch { position: sticky; top: calc(56px + env(safe-area-inset-top) + 6px); z-index: 20; box-shadow: var(--sh); }
+    .cart-list { max-height: none; }
+    .summary-strip { gap: 12px 22px; padding: 12px 14px; }
+    .date-bar .search-in { flex: 1 1 130px; }
+    .modal-backdrop { align-items: flex-end; padding: 0; }
+    .modal { width: 100% !important; max-width: 100% !important; margin: 0; border-radius: 20px 20px 0 0; max-height: 92vh; padding-bottom: env(safe-area-inset-bottom); }
+    .modal-head { border-radius: 20px 20px 0 0; padding-top: calc(18px + env(safe-area-inset-top) * 0.2); }
+    .modal-foot .btn { flex: 1 1 45%; }
+    .inv-iframe { height: calc(100dvh - 165px); }
+  }
+  @media (max-width: 700px) {
+    .mc { min-width: 0 !important; }
+    .mc thead { display: none; }
+    .mc, .mc tbody { display: block; width: 100%; }
+    .mc tbody tr { display: block; margin: 10px 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--sh); }
+    .mc tbody td { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 6px 0; border: 0; text-align: right; }
+    .mc tbody td::before { content: attr(data-label); flex: none; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); text-align: left; }
+    .mc tbody td[data-label=""]::before, .mc tbody td:not([data-label])::before { display: none; }
+    .mc tbody td:first-child { display: block; text-align: left; font-size: 14.5px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px dashed var(--line); }
+    .mc tbody td:first-child::before { display: none; }
+    .mc tbody td[colspan] { display: block; text-align: center; }
+    .mc tbody td:last-child .btn-row { justify-content: flex-end; width: 100%; }
+    .mc tbody tr:has(td[colspan]) { border: 0; box-shadow: none; background: transparent; padding: 0; margin: 0; }
+
+    .mc tbody td:last-child:has(.btn-row)::before { display: none; }
+    .mc tbody td:last-child:has(.btn-row) { display: block; padding-top: 8px; }
+    .mc tbody td { padding: 4px 0; }
+
+    .mc tfoot { display: block; width: 100%; }
+    .mc tfoot tr { display: block; margin: 10px 12px; padding: 12px 14px; border: 2px solid var(--pri); border-radius: 14px; background: var(--soft); box-shadow: var(--sh); }
+    .mc tfoot td { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 5px 0; border: 0; text-align: right; font-weight: 800; color: var(--text); }
+    .mc tfoot td::before { content: attr(data-label); flex: none; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--pri); text-align: left; }
+    .mc tfoot td[data-label=""]::before, .mc tfoot td:not([data-label])::before { display: none; }
+    .mc tfoot td:empty { display: none; }
+    .mc tfoot td:first-child { display: block; text-align: left; font-size: 14px; font-weight: 800; color: var(--pri); padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px dashed var(--pri); }
+    .mc tfoot td:first-child::before { display: none; }
+  }
+  @media (max-width: 600px) {
+    .kpi { flex-direction: row; align-items: center; padding: 12px; gap: 10px; }
+    .kpi-ico { width: 38px; height: 38px; font-size: 16px; border-radius: 11px; }
+    .kpi-label { font-size: 9.5px; letter-spacing: .3px; } .kpi-value { font-size: 15.5px; margin: 2px 0 0; } .kpi-foot { font-size: 10.5px; }
+    .kpi-grid > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+</style>
+<link rel="stylesheet" href="frontend/css/premium-3d.css">
+</head>
+<body>
+
+<div id="splashScreen">
+  <img src="logo.png" alt="Dhanvishta Logo" onerror="this.style.display='none'">
+  <h2>Dhanvishta</h2>
+  <p>World of Business Pro</p>
+</div>
+
+<div id="authScreen">
+  <div class="auth-card">
+  <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+  <h2>Welcome to Dhanvishta World of Business Pro</h2>
+  <form id="authForm" data-mode="signin">
+    <input type="email" id="authEmail" placeholder="Email address" autocomplete="email" required>
+    <input type="text" id="authName" placeholder="Your name" autocomplete="name" style="display:none">
+    <input type="password" id="authPassword" placeholder="Password" autocomplete="current-password" required>
+    <input type="password" id="authConfirmPassword" placeholder="Confirm password" autocomplete="new-password" style="display:none">
+    <button id="authSubmit" type="submit" class="btn-auth btn-login">Sign In</button>
+    <button id="authModeToggle" type="button" class="btn-auth btn-register">New customer? Create an account</button>
+    <div id="authMessage" class="auth-msg"></div>
+  </form>
+</div>
+</div> 
+
+<!-- ✅ PROFESSIONAL LOCK SCREEN -->
+<div id="expiredScreen">
+  <div class="lock-card">
+    <div class="lock-icon">🔒</div>
+    <h2 id="expiredTitle">Your free plan has expired</h2>
+    <p id="expiredMessage">Please contact us for payment and to restore access.</p>
+    <p id="expiredAmount" style="font-weight:800;color:#991b1b;margin:-12px 0 16px"></p>
+    <div id="planMedia" style="display:none;margin:0 auto 16px;max-width:100%"></div>
+    <div id="paymentDetails" style="display:none;text-align:left;white-space:pre-wrap;padding:12px;background:#f5f6fb;border-radius:10px;margin-bottom:12px;font-size:13px"></div>
+    <a id="paymentLink" class="pay-btn" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Payment details</a>
+    <div class="lock-contact">
+      <small>For Support & Payment, Contact:</small>
+      <div class="who">Abhishek · Dhanvi Retails Enterprise</div>
+      <a class="call" href="tel:9555613854">📞 Call: 95556 13854</a>
+      <a class="wa" target="_blank" href="https://wa.me/919555613854?text=Hello%20Abhishek%2C%20my%20Dhanvishta%20Billing%20App%20subscription%20has%20expired.%20Please%20tell%20me%20how%20to%20unlock%20it.">💬 WhatsApp Support</a>
+      <a href="mailto:Abhiks239@gmail.com">✉️ Abhiks239@gmail.com</a>
+      <a href="https://abhiks239.github.io/DhanviRetails/" target="_blank">🌐 Website</a>
+    </div>
+    <button class="logout-btn" onclick="resetActivation()">Logout / Change Account</button>
+  </div>
+</div>
+<div id="blockedScreen" style="display:none;position:fixed;inset:0;background:#12103a;z-index:100000;align-items:center;justify-content:center;padding:20px">
+  <div class="lock-card">
+    <div class="lock-icon">⛔</div>
+    <h2>App access paused</h2>
+    <p id="blockedMessage">Your account access has been paused. Please contact the administrator.</p>
+    <button class="logout-btn" onclick="resetActivation()">Sign out</button>
+  </div>
+</div>
+
+<div class="app" id="mainApp">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="logo.png" class="brand-logo" alt="Logo" onerror="this.outerHTML='<div class=\'brand-logo\' style=\'display:grid;place-items:center;font-weight:800;color:#0b1220\'>DB</div>'">
+      <div class="brand-text"><h1>Dhanvishta</h1><span>World of Business Pro</span></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Operations</div>
+      <button class="nav-item active" data-page="dashboard"><span class="nav-ico">◈</span> Dashboard</button>
+      <button class="nav-item" data-page="billing"><span class="nav-ico">▤</span> Billing / POS</button>
+      <button class="nav-item" data-page="inventory"><span class="nav-ico">▦</span> Inventory <span class="nav-badge" id="stockBadge" style="display:none">0</span></button>
+      <button class="nav-item" data-page="purchases"><span class="nav-ico">▣</span> Purchases</button>
+      <div class="nav-label">Accounts</div>
+      <button class="nav-item" data-page="parties"><span class="nav-ico">☻</span> Parties</button>
+      <button class="nav-item" data-page="outstanding"><span class="nav-ico">₹</span> Outstanding <span class="nav-badge" id="dueBadge" style="display:none">0</span></button>
+      <button class="nav-item" data-page="expenses"><span class="nav-ico">◐</span> Expenses</button>
+      <div class="nav-label">Analytics</div>
+      <button class="nav-item" data-page="reports"><span class="nav-ico">▥</span> Reports</button>
+      <button class="nav-item" data-page="bills"><span class="nav-ico">▧</span> Bill History</button>
+      <div class="nav-label">System</div>
+      <button class="nav-item" data-page="settings"><span class="nav-ico">⚙</span> Settings</button>
+    </nav>
+    <div class="sidebar-foot">
+      <b>Dhanvi Retails Enterprise</b>
+      <a href="https://abhiks239.github.io/DhanviRetails/" target="_blank">Visit Website</a>
+    </div>
+  </aside>
+  <div id="navOverlay" onclick="closeSidebar()"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburger">☰</button>
+        <img src="logo.png" class="topbar-logo" alt="Logo" onerror="this.style.display='none'">
+        <div><div class="page-title" id="pageTitle">Dashboard</div><div class="page-sub" id="pageSub">Business overview at a glance</div></div>
+      </div>
+      <div class="topbar-right">
+        <div id="syncStatus" class="sync-status"></div><div class="clock" id="clock"></div>
+        <div class="account-menu" id="accountMenu">
+          <button class="avatar" id="userAvatar" type="button" aria-label="Account menu" aria-haspopup="true" aria-expanded="false" aria-controls="accountMenuPopup">A</button>
+          <div class="account-menu-popup" id="accountMenuPopup" role="menu" hidden>
+            <button id="accountLogoutButton" type="button" role="menuitem">Log out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+      <section id="freeAd" class="panel" style="display:none" aria-label="Advertisement">
+        <div class="panel-head"><div><h3 id="freeAdTitle">Sponsored</h3><p>Advertisement</p></div></div>
+        <div class="panel-body">
+          <div id="freeAdMedia" style="display:none;margin-bottom:12px"></div>
+          <p id="freeAdMessage" style="display:none;line-height:1.6;margin-bottom:12px"></p>
+          <a id="freeAdLink" class="btn btn-accent" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Learn more</a>
+        </div>
+      </section>
+      <section class="page active" id="page-dashboard">
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="grid-2">
+          <div class="panel"><div class="panel-head"><div><h3>Sales — Last 7 Days</h3><p>Daily revenue trend</p></div></div><div class="panel-body"><canvas id="salesChart" height="200" style="width:100%"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><div><h3>Low Stock Alerts</h3></div></div><div class="panel-body" style="padding:0;max-height:260px;overflow-y:auto"><div id="lowStockList"></div></div></div>
+        </div>
+        <div class="grid-eq">
+          <div class="panel"><div class="panel-head"><div><h3>Top Selling Items</h3><p>Last 30 days</p></div></div><div class="table-wrap"><table style="min-width:300px"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sales</th></tr></thead><tbody id="topItemsBody"></tbody></table></div></div>
+          <div class="panel"><div class="panel-head"><div><h3>Top Outstanding (Receivable)</h3><p>Recovery pending from customers</p></div></div><div class="table-wrap"><table style="min-width:300px"><thead><tr><th>Customer</th><th class="num">Due</th><th></th></tr></thead><tbody id="debtorBody"></tbody></table></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-billing">
+        <div class="pos">
+          <div>
+            <div style="display:flex; gap:10px; margin-bottom:16px;">
+              <input type="text" id="posSearch" class="search-in" style="flex:1" placeholder="🔍 Item search / scan SKU + Enter" />
+              <button class="btn btn-ghost" onclick="showHeldBills()" title="Held Bills">⏸ Held Bills</button>
+            </div>
+            <div class="field" style="max-width:320px"><label>Fulfil from location</label><select id="posLocation"></select></div>
+            <div class="cat-tabs" id="catTabs"></div>
+            <div class="menu-grid" id="menuGrid"></div>
+            <div id="quickAddWrap" style="display:none; margin-top:20px; text-align:center;"><button class="btn btn-accent" onclick="quickAddFromPOS()">➕ Add "<span id="quickAddName"></span>" to Inventory</button></div>
+          </div>
+          <div class="cart">
+            <div class="panel" style="margin:0">
+              <div class="panel-head" style="padding:15px 20px"><div><h3>Current Order</h3><p id="cartCount">0 items</p></div><button class="btn btn-ghost btn-sm" id="clearCartBtn">Clear</button></div>
+              <div class="cart-list" id="cartList"></div>
+              <div class="cart-summary">
+                <div class="sum-row"><span>Subtotal</span><span id="sumSubtotal">₹0.00</span></div>
+                <div class="sum-row"><span>Discount</span><span id="sumDiscount">− ₹0.00</span></div>
+                <div class="sum-row"><span>GST</span><span id="sumTax">₹0.00</span></div>
+                <div class="sum-row total"><span>Total</span><span id="sumTotal">₹0.00</span></div>
+              </div>
+              <div class="cart-actions">
+                <div class="field" style="margin-bottom:4px"><label>Customer</label><div style="display:flex;gap:8px"><select id="custSel"></select><button class="btn btn-ghost btn-sm" onclick="partyForm('','bill')">+ New</button></div></div>
+                <div class="field" style="margin-bottom:8px"><label>Discount (%)</label><input type="number" id="discountInput" value="0" min="0" max="100" /></div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:10px;cursor:pointer"><input type="checkbox" id="saveRate" checked style="width:auto"> Remember this new rate for this customer</label>
+                <div class="pay-modes" id="payModes">
+                  <button class="pay-mode active" data-mode="Cash">Cash</button>
+                  <button class="pay-mode" data-mode="Bank">Bank / UPI</button>
+                  <button class="pay-mode" data-mode="Credit">Credit</button>
+                </div>
+                <div id="creditBox" style="display:none">
+                  <div class="form-row" style="gap:10px">
+                    <div class="field" style="margin-bottom:4px"><label>Advance Received (₹)</label><input type="number" id="advAmt" min="0" value="0"></div>
+                    <div class="field" style="margin-bottom:4px"><label>Advance In</label><select id="advMode"><option>Cash</option><option>Bank</option></select></div>
+                  </div>
+                  <p style="font-size:11.5px;color:var(--red)">The remaining amount will be added to the customer's outstanding.</p>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-ghost" id="holdBillBtn" style="flex:1; justify-content:center;">Hold Bill</button>
+                  <button class="btn btn-accent" id="checkoutBtn" style="flex:2; justify-content:center; padding:14px;">Generate Bill</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-inventory">
+        <div class="flex-between mb-16">
+          <div class="summary-strip" style="margin:0;flex:1" id="invSummary"></div>
+          <button class="btn btn-accent" id="addIngredientBtn">+ Add Item</button>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Stock locations</h3><p>Manage warehouses and stores</p></div></div>
+          <div class="panel-body"><div class="form-row"><div class="field"><label>New location</label><input id="locationName" placeholder="e.g. Warehouse 2"></div><div class="field" style="align-self:end"><button class="btn btn-accent" id="addLocationBtn">Add location</button></div></div><div id="locationList" class="location-list"></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Stock Register</h3></div><input type="text" id="invSearch" class="search-in" placeholder="Search name / SKU / category…" /></div>
+          <div class="table-wrap"><table><thead><tr><th>Item</th><th>Category</th><th>Unit</th><th class="num">In Stock</th><th class="num">Min</th><th class="num">Cost</th><th class="num">Price</th><th class="num">Value</th><th>Status</th><th>Action</th></tr></thead><tbody id="invBody"></tbody></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Batch & expiry register</h3><p>FEFO-ready lot visibility by location</p></div><input type="text" id="batchSearch" class="search-in" placeholder="Search item / batch / location…" /></div>
+          <div class="table-wrap"><table><thead><tr><th>Item</th><th>Batch / Lot</th><th>Location</th><th>Received</th><th>Expiry</th><th class="num">Available</th><th class="num">Unit cost</th><th>Status</th></tr></thead><tbody id="batchBody"></tbody></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Stock movement register</h3><p>Purchases, sales, transfers and adjustments</p></div><div class="btn-row"><input type="text" id="movementSearch" class="search-in" placeholder="Search item / reference…" /><select id="movementType" class="search-in"><option value="">All movement types</option><option>Opening</option><option>Purchase</option><option>Sale</option><option>Adjustment</option><option>Transfer in</option><option>Transfer out</option></select></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Item</th><th>Type</th><th>Batch</th><th>Location</th><th>Reference / Note</th><th class="num">Change</th><th class="num">Balance</th></tr></thead><tbody id="movementBody"></tbody></table></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Transfer stock</h3><p>Move stock between locations without changing total inventory</p></div></div>
+          <div class="panel-body"><div class="form-row"><div class="field"><label>Item</label><select id="transferProduct"></select></div><div class="field"><label>Quantity</label><input id="transferQty" type="number" min="0.01" step="0.01"></div></div><div class="form-row"><div class="field"><label>From</label><select id="transferFrom"></select></div><div class="field"><label>To</label><select id="transferTo"></select></div></div><button class="btn btn-accent" id="transferStockBtn">Transfer stock</button></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-purchases">
+        <div class="grid-2">
+          <div class="panel"><div class="panel-head"><div><h3>Record Purchase</h3></div></div>
+            <div class="panel-body">
+              <div class="field"><label>Item</label><select id="poIngredient"></select></div>
+              <div class="form-row"><div class="field"><label>Quantity</label><input type="number" id="poQty" min="0.01" step="0.01" /></div><div class="field"><label>Total Invoice (₹)</label><input type="number" id="poCost" min="0" step="0.01" /></div></div>
+              <div class="form-row"><div class="field"><label>Input GST (₹)</label><input type="number" id="poTax" min="0" step="0.01" value="0" /></div><div class="field"><label>Invoice date</label><input type="date" id="poDate"></div></div>
+              <div class="field"><label>Vendor invoice no.</label><input id="poInvoice" placeholder="Optional reference"></div>
+              <div class="form-row"><div class="field"><label>Batch / Lot no.</label><input id="poBatch" placeholder="Optional"></div><div class="field"><label>Expiry date</label><input type="date" id="poExpiry"></div></div>
+              <div class="field"><label>Stock location</label><select id="poLocation"></select></div>
+              <div class="field"><label>Vendor</label><div style="display:flex;gap:8px"><select id="poVendor"></select><button class="btn btn-ghost btn-sm" onclick="partyForm('','po')">+ New</button></div></div>
+              <div class="field"><label>Payment</label><select id="poMode"><option>Cash</option><option>Bank</option><option>Credit</option></select></div>
+              <button class="btn btn-accent" id="recordPurchaseBtn" style="width:100%;justify-content:center">Record Purchase</button>
+            </div>
+          </div>
+          <div class="panel"><div class="panel-head"><div><h3>Purchase Log</h3></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Item</th><th>Vendor</th><th class="num">Qty</th><th class="num">Cost</th><th>Status</th><th></th></tr></thead><tbody id="purchaseLogBody"></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-parties">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Customers & Vendors</h3><p>Name, mobile, GST number and outstanding in one place</p></div>
+            <div class="btn-row">
+              <input type="text" id="partySearch" class="search-in" placeholder="Search name / phone / GST…" />
+              <select id="partyType" class="search-in"><option value="">All</option><option>Customer</option><option>Vendor</option></select>
+              <button class="btn btn-accent btn-sm" onclick="partyForm('')">+ Add Party</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Mobile</th><th>GST No.</th><th class="num">Receivable</th><th class="num">Payable</th><th>Action</th></tr></thead><tbody id="partyBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-outstanding">
+        <div class="cat-tabs" id="outTabs"></div>
+        <div class="summary-strip" id="outSummary"></div>
+        <div class="panel"><div class="panel-head"><div><h3>Party-wise Outstanding</h3></div></div><div class="table-wrap"><table><thead><tr><th>Party</th><th>Mobile</th><th class="num">Open Bills</th><th class="num">Oldest</th><th class="num">Due</th><th>Action</th></tr></thead><tbody id="outParty"></tbody></table></div></div>
+        <div class="panel"><div class="panel-head"><div><h3>Bill-wise Outstanding</h3></div></div><div class="table-wrap"><table><thead><tr><th>Ref</th><th>Party</th><th>Date</th><th class="num">Age</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Due</th><th></th></tr></thead><tbody id="outBills"></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="page-expenses">
+        <div class="grid-2">
+          <div class="panel"><div class="panel-head"><div><h3>Add Expense</h3></div></div>
+            <div class="panel-body">
+              <div class="form-row"><div class="field"><label>Date</label><input type="date" id="expDate"></div><div class="field"><label>Amount (₹)</label><input type="number" id="expAmt" min="0"></div></div>
+              <div class="form-row"><div class="field"><label>Category</label><input id="expCat" list="expCats" placeholder="Rent, Salary…"><datalist id="expCats"><option>Rent</option><option>Salary</option><option>Electricity</option><option>Transport</option><option>Packing</option><option>Misc</option></datalist></div><div class="field"><label>Paid By</label><select id="expMode"><option>Cash</option><option>Bank</option></select></div></div>
+              <div class="field"><label>Note</label><input id="expNote"></div>
+              <button class="btn btn-accent" id="addExpBtn" style="width:100%;justify-content:center">Add Expense</button>
+            </div>
+          </div>
+          <div class="panel"><div class="panel-head"><div><h3>Recent Expenses</h3><p id="expMonth"></p></div></div><div class="table-wrap"><table style="min-width:340px"><thead><tr><th>Date</th><th>Category</th><th class="num">Amount</th><th></th></tr></thead><tbody id="expBody"></tbody></table></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-reports">
+        <div class="date-bar">
+          From <input type="date" id="repFrom" class="search-in" />
+          To <input type="date" id="repTo" class="search-in" />
+          Party <select id="repParty" class="search-in"></select>
+          <select id="repStore" class="search-in" onchange="onReportStoreChange(this.value)" style="min-width:170px;font-weight:700;color:var(--pri)">
+            <option value="current">Current Store</option>
+            <option value="all">All Stores (Overall)</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" onclick="refreshStoreReports()">🔄 Refresh</button>
+        </div>
+        <div class="report-grid" id="reportGrid"></div>
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3 id="reportTitle">Select a report</h3></div>
+            <div class="btn-row"><button class="btn btn-ghost btn-sm" id="printRepBtn">🖨 Print</button><button class="btn btn-ghost btn-sm" id="exportBtn">⬇ Export CSV</button></div>
+          </div>
+          <div id="reportOutput"><div class="empty-state"><div class="ico">▥</div><div>Select a report above</div></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-bills">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Bill History</h3></div>
+            <div class="btn-row">
+              <input type="text" id="billSearch" class="search-in" placeholder="Search bill no / customer…" />
+              <input type="date" id="billFrom" class="search-in" title="From date" style="min-width:0" />
+              <input type="date" id="billTo" class="search-in" title="To date" style="min-width:0" />
+              <select id="billFilter" class="search-in"><option value="">All</option><option value="due">Unpaid / Part-paid</option><option value="paid">Paid</option></select>
+            </div>
+          </div>
+          <div style="padding:16px 20px 0"><div class="summary-strip" style="box-shadow:none;background:var(--bg)" id="billSummary"></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Bill No.</th><th>Date & Time</th><th>Customer</th><th class="num">Items</th><th class="num">Total</th><th>Mode</th><th>Status</th><th>Action</th></tr></thead><tbody id="billHistoryBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="grid-2">
+          <div class="panel"><div class="panel-head"><div><h3>Business Details</h3></div></div>
+            <div class="panel-body">
+              <div class="field"><label>Business Name</label><input type="text" id="setName" /></div>
+              <div class="field"><label>Address</label><input type="text" id="setAddress" /></div>
+              <div class="form-row"><div class="field"><label>Phone</label><input type="text" id="setPhone" /></div><div class="field"><label>Bill Prefix</label><input type="text" id="setPrefix" maxlength="6" /></div></div>
+              <div class="form-row"><div class="field"><label>GST Number</label><input type="text" id="setGst" /></div><div class="field"><label>Default GST Rate (%)</label><input type="number" id="setGstRate" min="0" max="28" /></div></div>
+              <div class="field"><label>Bank / UPI Details</label><input type="text" id="setBank" placeholder="A/c No, IFSC, UPI ID…" /></div>
+              <div class="field"><label>Bill Footer Note</label><input type="text" id="setFooter" placeholder="Thank you! Visit again." /></div>
+              <button class="btn btn-accent" id="saveSettingsBtn" style="width:100%;justify-content:center">Save Settings</button>
+            </div>
+          </div>
+          <div>
+            <div class="panel"><div class="panel-head"><div><h3>Appearance (Theme)</h3></div></div>
+              <div class="panel-body">
+                <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line);">
+                  <div><b style="font-size:14px;">Dark Mode</b><p style="font-size:12px;color:var(--muted);margin-top:2px;">Saves battery and is easier on the eyes at night</p></div>
+                  <label class="switch"><input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode(this)"><span class="slider"></span></label>
+                </div>
+              </div>
+            </div>
+            <div class="panel"><div class="panel-head"><div><h3>Bill Logo</h3></div></div>
+              <div class="panel-body">
+                <div class="logo-prev" id="logoPrev">No logo</div>
+                <input type="file" id="logoFile" accept="image/*" style="display:none" />
+                <div class="btn-row"><button class="btn btn-primary btn-sm" id="logoUpBtn">⬆ Upload Logo</button><button class="btn btn-danger btn-sm" id="logoDelBtn">Remove</button></div>
+              </div>
+            </div>
+            <div class="panel"><div class="panel-head"><div><h3>Data Management</h3></div></div>
+              <div class="panel-body">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line);">
+                  <div><b style="font-size:14px;">Auto-Backup (Daily)</b><p style="font-size:12px;color:var(--muted);margin-top:2px;">Backups are kept for 7 days</p><p id="lastBackupTime" style="font-size:11px;color:var(--green);font-weight:600;margin-top:2px;">Never</p></div>
+                  <label class="switch"><input type="checkbox" id="autoBackupToggle" onchange="toggleAutoBackup(this)"><span class="slider"></span></label>
+                </div>
+                <div class="btn-row" style="margin-bottom:10px"><button class="btn btn-ghost btn-sm" id="restoreAutoBtn" onclick="showAutoBackups()" style="width:100%;justify-content:center;color:var(--pri);border-color:var(--pri);">🔄 Restore from Saved Backups</button></div>
+                <hr style="border:none;border-top:1px dashed var(--line);margin:16px 0;">
+                <div class="btn-row" style="margin-bottom:10px"><button class="btn btn-ghost btn-sm" id="backupBtn">💾 Manual Backup</button><button class="btn btn-ghost btn-sm" id="restoreBtn">⬆ Restore File</button><input type="file" id="restoreFile" accept=".json" style="display:none" /></div>
+                <button class="btn btn-danger" id="resetBtn" style="width:100%;justify-content:center;margin-top:10px;">Reset All Data</button>
+                <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:10px;" onclick="resetActivation()">Logout / Change Account</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    
+    <footer class="app-footer">
+      Made by <b>Abhishek</b><br>
+      <span style="font-size: 13px; color: var(--navy); font-weight: 600;">Dhanvi Retails Enterprise</span>
+      <div class="footer-contact">
+        <a href="tel:9555613854">📞 95556 13854</a>
+        <a href="mailto:Abhiks239@gmail.com">✉️ Email Us</a>
+        <a href="https://abhiks239.github.io/DhanviRetails/" target="_blank">🌐 Website</a>
+      </div>
+    </footer>
+  </div>
+
+  <nav id="bottomNav">
+    <button class="bn-item active" data-page="dashboard" onclick="goPage('dashboard')"><span class="bn-ico">◈</span>Home</button>
+    <button class="bn-item" data-page="billing" onclick="goPage('billing')"><span class="bn-ico">▤</span>Billing</button>
+    <button class="bn-item" data-page="inventory" onclick="goPage('inventory')"><span class="bn-ico">▦</span>Stock</button>
+    <button class="bn-item" data-page="outstanding" onclick="goPage('outstanding')"><span class="bn-ico">₹</span>Dues<span class="nav-badge" id="dueBadge2" style="display:none">0</span></button>
+    <button class="bn-item" data-page="bills" onclick="goPage('bills')"><span class="bn-ico">▧</span>Bills</button>
+  </nav>
+  <div id="cartBar" onclick="document.querySelector('.cart').scrollIntoView({behavior:'smooth'})"><span id="cbInfo"></span><span>Checkout ›</span></div>
+</div>
+
+<div class="invoice-screen" id="invoiceScreen">
+  <div class="inv-header">
+    <button class="btn btn-ghost btn-sm" onclick="closeInvoice()" title="Back">← Back to Bills</button>
+    <div class="inv-header-title" id="invHeaderTitle">Invoice</div>
+    <button class="btn btn-ghost btn-sm" onclick="shareInvoice()" title="Share">📤 Share</button>
+  </div>
+  <div class="inv-body" id="invDocumentBody"></div>
+  <div class="inv-footer" id="invFooter"></div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+
+
+
+
+
+
+
+
+<!-- DV_PATCH_V1 -->
+<style>
+.dv-gst-row{display:flex;gap:8px;margin-top:6px}
+.dv-gst-msg{font-size:12px;margin-top:6px;font-weight:600}
+.dv-gst-msg.ok{color:#059669}.dv-gst-msg.err{color:#dc2626}
+.dv-svc-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+@media(max-width:700px){.dv-svc-grid{grid-template-columns:1fr 1fr}}
+</style>
+
+<!-- ===== DHANVISHTA v3 ADVANCED FEATURES ===== -->
+
+<!-- ===== END DHANVISHTA v3 ===== -->
+
+<!-- BACKEND (Firebase) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="backend/firebase-config.js"></script>
+<script src="backend/firebase.js"></script>
+<!-- FRONTEND -->
+<script src="frontend/js/app.js"></script>
+<script src="frontend/js/services.js"></script>
+<script src="frontend/js/extras.js"></script>
+</body>
+</html>
+
+
+
+

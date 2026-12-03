@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12103a">
+  <title>Admin Panel · Dhanvishta</title>
+  <style>
+    :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#111827;background:#f5f6fb;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh}
+    header{background:#12103a;color:#fff;padding:22px max(20px,calc((100vw - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+    header h1{font-size:20px;margin:0}
+    header p{font-size:12px;color:#c7cbe6;margin:5px 0 0}
+    a{color:inherit}
+    main{max-width:1100px;margin:32px auto;padding:0 18px}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 8px 24px #12103a0d;padding:24px}
+    .login{max-width:420px;margin:9vh auto}
+    label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+    input{width:100%;padding:13px;border:1px solid #d1d5db;border-radius:9px;font:inherit;margin-bottom:12px}
+    button{border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:700;background:#4f46e5;color:#fff;cursor:pointer}
+    button.secondary{background:#eef2ff;color:#3730a3}
+    button:disabled{opacity:.6;cursor:wait}
+    .actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+    .status{font-size:13px;color:#4b5563;margin:10px 0}
+    .status.error{color:#dc2626}
+    .status.ok{color:#059669}
+    .table-wrap{overflow:auto}
+    table{width:100%;border-collapse:collapse;min-width:900px}
+    th,td{text-align:left;padding:12px;border-bottom:1px solid #e5e7eb;font-size:13px}
+    th{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.04em}
+    td.actions-cell{min-width:370px}
+    .row-actions{display:flex;flex-wrap:wrap;gap:6px}
+    .row-actions button{font-size:11px;padding:8px 10px}
+    button.danger{background:#fee2e2;color:#991b1b}
+    .account-group{margin-top:24px}
+    .account-group h3{margin:0 0 10px}
+    .toggle-label{display:flex;align-items:center;gap:9px}
+    .toggle-label input{width:auto;margin:0}
+    .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .settings-grid .full{grid-column:1/-1}
+    textarea,select{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:9px;font:inherit;margin-bottom:12px}
+    textarea{min-height:84px;resize:vertical}
+    .help{font-size:12px;color:#6b7280;margin-top:-6px;margin-bottom:12px}
+    @media(max-width:650px){.settings-grid{grid-template-columns:1fr}.settings-grid .full{grid-column:auto}.card{padding:18px}}
+    [hidden]{display:none!important}
+  </style>
+  <link rel="stylesheet" href="frontend/css/admin-3d.css">
+</head>
+<body>
+  <header>
+    <div>    <h1>Dhanvishta Admin Panel</h1><p>Firebase customer accounts</p></div>
+    <a href="index.html">Open Billing App</a>
+  </header>
+  <main>
+    <section id="loginCard" class="card login">
+      <h2>Admin sign in</h2>
+      <p>Sign in with the dedicated Firebase admin account to view customer profiles.</p>
+      <form id="loginForm">
+        <label for="adminEmail">Admin email</label>
+        <input id="adminEmail" type="email" autocomplete="username" value="Abhiks239@gmail.com" required>
+        <label for="adminPassword">Firebase account password</label>
+        <input id="adminPassword" type="password" autocomplete="current-password" required>
+        <button id="loginButton" type="submit">Sign in</button>
+      </form>
+      <p id="loginStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="usersCard" class="card" hidden>
+      <div class="actions">
+        <div><h2 style="margin:0">Customer accounts</h2><p style="margin:6px 0 0;color:#6b7280">Firebase Authentication and profile details</p></div>
+        <div>
+          <button id="refreshButton" class="secondary" type="button">Refresh list</button>
+          <button id="logoutButton" type="button">Sign out</button>
+        </div>
+      </div>
+      <p id="usersStatus" class="status" role="status" aria-live="polite">Loading customers...</p>
+      <section class="account-group">
+        <h3>Paid users <span id="paidCount">(0)</span></h3>
+        <p class="help">Paid users do not see ads.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Business</th><th>Email</th><th>Phone</th><th>Created</th><th>Access</th><th>Plan</th><th>Update notice</th><th>Manage</th></tr></thead>
+            <tbody id="paidUsersBody"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="account-group">
+        <h3>Free users <span id="freeCount">(0)</span></h3>
+        <p class="help">Free users see your ad when an ad is enabled below.</p>
+        <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Business</th><th>Email</th><th>Phone</th><th>Created</th><th>Access</th><th>Plan</th><th>Update notice</th><th>Manage</th></tr></thead>
+          <tbody id="freeUsersBody"></tbody>
+        </table>
+        </div>
+      </section>
+    </section>
+
+    <section id="settingsCard" class="card" style="margin-top:22px" hidden>
+      <h2>Customer messages & payment details</h2>
+      <p>These details are shown in the app when a customer's free plan expires.</p>
+      <form id="settingsForm">
+        <div class="settings-grid">
+          <div><label for="planTitle">Expired plan heading</label><input id="planTitle" value="Your free plan has expired"></div>
+          <div><label for="planAmount">Plan amount (₹)</label><input id="planAmount" type="number" min="0" max="999999" step="1" value="499"></div>
+          <div class="full"><label for="planMessage">Expired plan message</label><textarea id="planMessage">Please contact us for payment and to restore access.</textarea></div>
+          <div class="full"><label for="paymentDetails">Payment / bank details</label><textarea id="paymentDetails" placeholder="Add UPI ID, bank name, account number, IFSC, or payment instructions"></textarea></div>
+          <div><label for="paymentUrl">Payment link (optional)</label><input id="paymentUrl" type="url" placeholder="https://..."></div>
+          <div><label for="paymentButtonText">Payment button label</label><input id="paymentButtonText" value="Pay now"></div>
+          <div><label for="planMediaType">Plan image/video</label><select id="planMediaType"><option value="none">None</option><option value="image">Image</option><option value="video">Video</option></select></div>
+          <div><label for="planMediaFile">Choose image/video file</label><input id="planMediaFile" type="file" accept="image/*,video/mp4,video/webm"></div>
+          <div><label for="planMediaUrl">Public image/video URL</label><input id="planMediaUrl" type="url" placeholder="https://..."></div>
+          <p id="planMediaStatus" class="help full">Free Firestore upload: images compress hongi; video maximum 600 KB. Badi videos ke liye public URL paste karein.</p>
+
+          <div class="full"><h3 style="margin:8px 0 0">Free-user advertisement</h3></div>
+          <label class="toggle-label full"><input id="adEnabled" type="checkbox"> Show this advertisement to free users (paid users never see it)</label>
+          <div><label for="adTitle">Ad heading</label><input id="adTitle" value="Sponsored"></div>
+          <div><label for="adUrl">Ad button link (optional)</label><input id="adUrl" type="url" placeholder="https://..."></div>
+          <div class="full"><label for="adMessage">Ad text</label><textarea id="adMessage" placeholder="Write the offer or promotion for free users"></textarea></div>
+          <div><label for="adMediaType">Ad image/video</label><select id="adMediaType"><option value="none">None</option><option value="image">Image</option><option value="video">Video</option></select></div>
+          <div><label for="adMediaFile">Choose ad image/video file</label><input id="adMediaFile" type="file" accept="image/*,video/mp4,video/webm"></div>
+          <div><label for="adMediaUrl">Public image/video URL (optional)</label><input id="adMediaUrl" type="url" placeholder="https://..."></div>
+          <p id="adMediaStatus" class="help full">Images compress to 500 KB; MP4/WebM video upload limit is 600 KB. Larger videos can use a public URL.</p>
+
+          <div class="full"><h3 style="margin:8px 0 0">Optional app update notice</h3></div>
+          <div><label for="updateTitle">Notice heading</label><input id="updateTitle" placeholder="New update"></div>
+          <div><label for="updateUrl">Update link (optional)</label><input id="updateUrl" type="url" placeholder="https://..."></div>
+          <div class="full"><label for="updateMessage">Notice message</label><textarea id="updateMessage" placeholder="Announcement shown to customers whose update notices are enabled"></textarea></div>
+          <div><label for="updateMediaType">Notice image/video</label><select id="updateMediaType"><option value="none">None</option><option value="image">Image</option><option value="video">Video</option></select></div>
+          <div><label for="updateMediaFile">Choose notice image/video</label><input id="updateMediaFile" type="file" accept="image/*,video/mp4,video/webm"></div>
+          <div><label for="updateMediaUrl">Public image/video URL</label><input id="updateMediaUrl" type="url" placeholder="https://..."></div>
+          <p id="updateMediaStatus" class="help full">Free Firestore upload: images compress hongi; video maximum 600 KB. Badi videos ke liye public URL paste karein.</p>
+        </div>
+        <button id="saveSettingsButton" type="submit">Save customer settings</button>
+        <span id="settingsStatus" class="status" role="status" aria-live="polite"></span>
+      </form>
+    </section>
+  </main>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="backend/firebase-config.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var adminFirebaseApp = firebase.initializeApp(FIREBASE_CONFIG, 'dhanvishta-admin');
+      var auth = adminFirebaseApp.auth();
+      var db = adminFirebaseApp.firestore();
+      var ADMIN_EMAIL = 'abhiks239@gmail.com';
+      var loginCard = document.getElementById('loginCard');
+      var usersCard = document.getElementById('usersCard');
+      var settingsCard = document.getElementById('settingsCard');
+      var loginForm = document.getElementById('loginForm');
+      var loginButton = document.getElementById('loginButton');
+      var loginStatus = document.getElementById('loginStatus');
+      var usersStatus = document.getElementById('usersStatus');
+      var paidUsersBody = document.getElementById('paidUsersBody');
+      var freeUsersBody = document.getElementById('freeUsersBody');
+      var settingsForm = document.getElementById('settingsForm');
+      var settingsStatus = document.getElementById('settingsStatus');
+      var saveSettingsButton = document.getElementById('saveSettingsButton');
+      var refreshButton = document.getElementById('refreshButton');
+      var logoutButton = document.getElementById('logoutButton');
+      loginButton.disabled = true;
+
+      function showLogin(message, isError) {
+        loginCard.hidden = false;
+        usersCard.hidden = true;
+        loginStatus.textContent = message || '';
+        loginStatus.className = 'status' + (isError ? ' error' : '');
+      }
+
+      async function loadUsers() {
+        refreshButton.disabled = true;
+        usersStatus.textContent = 'Loading customer list...';
+        usersStatus.className = 'status';
+        try {
+          var currentUser = auth.currentUser;
+          if (!currentUser || (currentUser.email || '').toLowerCase() !== ADMIN_EMAIL) {
+            throw new Error('Please sign in with the authorized admin account.');
+          }
+          var snapshot = await db.collection('users').get();
+          while (paidUsersBody.firstChild) paidUsersBody.removeChild(paidUsersBody.firstChild);
+          while (freeUsersBody.firstChild) freeUsersBody.removeChild(freeUsersBody.firstChild);
+          var paidCount = 0;
+          var freeCount = 0;
+          snapshot.forEach(function (userDoc) {
+            var user = userDoc.data() || {};
+            var isPaid = user.isPaid === true;
+            var row = document.createElement('tr');
+            var createdAt = user.createdAt && typeof user.createdAt.toDate === 'function'
+              ? user.createdAt.toDate().toLocaleDateString()
+              : '';
+            var targetBody = isPaid ? paidUsersBody : freeUsersBody;
+            if (isPaid) paidCount++;
+            else freeCount++;
+            [user.name, user.business, user.email, user.phone, createdAt].forEach(function (value) {
+              var cell = document.createElement('td');
+              cell.textContent = value || '-';
+              row.appendChild(cell);
+            });
+            var accessEnabled = user.accessEnabled !== false;
+            var planExpired = user.freePlanExpired === true;
+            var updatesEnabled = user.updatesEnabled !== false;
+            var accessCell = document.createElement('td');
+            accessCell.textContent = accessEnabled ? 'Allowed' : 'Blocked';
+            var planCell = document.createElement('td');
+            planCell.textContent = isPaid ? 'Paid / Ad-free' : (planExpired ? 'Expired' : 'Free');
+            var updatesCell = document.createElement('td');
+            updatesCell.textContent = updatesEnabled ? 'Notices on' : 'Notices off';
+            row.appendChild(accessCell);
+            row.appendChild(planCell);
+            row.appendChild(updatesCell);
+            var actionsCell = document.createElement('td');
+            actionsCell.className = 'actions-cell';
+            var actions = document.createElement('div');
+            actions.className = 'row-actions';
+            actions.appendChild(makeUserButton(
+              accessEnabled ? 'Block access' : 'Allow access',
+              accessEnabled ? 'danger' : 'secondary',
+              userDoc.id,
+              { accessEnabled: !accessEnabled }
+            ));
+            actions.appendChild(makeUserButton(
+              isPaid ? 'Move to free' : 'Mark paid',
+              'secondary',
+              userDoc.id,
+              { isPaid: !isPaid, freePlanExpired: false }
+            ));
+            if (!isPaid) {
+              actions.appendChild(makeUserButton(
+                planExpired ? 'Restore free plan' : 'Mark expired',
+                planExpired ? 'secondary' : 'danger',
+                userDoc.id,
+                { freePlanExpired: !planExpired }
+              ));
+            }
+            actions.appendChild(makeUserButton(
+              updatesEnabled ? 'Pause update notices' : 'Allow update notices',
+              'secondary',
+              userDoc.id,
+              { updatesEnabled: !updatesEnabled }
+            ));
+            actionsCell.appendChild(actions);
+            row.appendChild(actionsCell);
+            targetBody.appendChild(row);
+          });
+          document.getElementById('paidCount').textContent = '(' + paidCount + ')';
+          document.getElementById('freeCount').textContent = '(' + freeCount + ')';
+          usersStatus.textContent = snapshot.size
+            ? snapshot.size + ' customer profile(s) found.'
+            : 'No customer profiles found in Firestore.';
+        } catch (error) {
+          usersStatus.textContent = error.code === 'permission-denied'
+            ? 'Firestore rules ne is admin email ko access nahi diya. Rules deploy karke dobara try karein.'
+            : error.message || 'Could not load customer profiles.';
+          usersStatus.className = 'status error';
+        } finally {
+          refreshButton.disabled = false;
+        }
+      }
+
+      function makeUserButton(label, style, uid, changes) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.className = style;
+        button.addEventListener('click', async function () {
+          button.disabled = true;
+          try {
+            await db.collection('users').doc(uid).update(changes);
+            await loadUsers();
+          } catch (error) {
+            usersStatus.textContent = error.message || 'Could not update customer access.';
+            usersStatus.className = 'status error';
+            button.disabled = false;
+          }
+        });
+        return button;
+      }
+
+      function readUrl(id) {
+        var value = document.getElementById(id).value.trim();
+        if (!value) return '';
+        var url;
+        try { url = new URL(value); }
+        catch (error) { throw new Error('Image, video, and payment links must be full URLs.'); }
+        if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+          throw new Error('Only http:// and https:// links are allowed.');
+        }
+        return url.href;
+      }
+
+      async function loadSettings() {
+        try {
+          var snapshot = await db.collection('appConfig').doc('public').get();
+          var settings = snapshot.exists ? snapshot.data() : {};
+          ['planTitle','planAmount','planMessage','paymentDetails','paymentButtonText','planMediaType','adTitle','adMessage','adMediaType','updateTitle','updateMessage','updateMediaType']
+            .forEach(function (key) {
+              var element = document.getElementById(key);
+              if (settings[key] !== undefined) element.value = settings[key];
+            });
+          if (settings.adEnabled === true) document.getElementById('adEnabled').checked = true;
+          ['paymentUrl','planMediaUrl','adUrl','adMediaUrl','updateUrl','updateMediaUrl'].forEach(function (key) {
+            if (settings[key]) document.getElementById(key).value = settings[key];
+          });
+          ['plan','ad','update'].forEach(async function (kind) {
+            if (settings[kind + 'MediaSource'] !== 'upload') return;
+            try {
+              var media = await db.collection('appConfig').doc(kind + 'Media').get();
+              if (media.exists) {
+                var name = media.data().fileName || 'Uploaded file';
+                document.getElementById(kind + 'MediaStatus').textContent = 'Current uploaded file: ' + name;
+              }
+            } catch (error) {
+              document.getElementById(kind + 'MediaStatus').textContent = 'Could not load uploaded media details.';
+            }
+          });
+        } catch (error) {
+          settingsStatus.textContent = error.message || 'Could not load saved customer settings.';
+          settingsStatus.className = 'status error';
+        }
+      }
+
+      function blobToDataUrl(blob) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () { resolve(reader.result); };
+          reader.onerror = function () { reject(new Error('Could not read the selected file.')); };
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function compressImage(file) {
+        if (typeof createImageBitmap !== 'function') {
+          throw new Error('Image compression is not supported in this browser. Use a smaller image.');
+        }
+        var bitmap = await createImageBitmap(file);
+        var scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+        var canvas = document.createElement('canvas');
+        for (var attempt = 0; attempt < 8; attempt++) {
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          var context = canvas.getContext('2d');
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          for (var quality of [0.82, 0.68, 0.54]) {
+            var blob = await new Promise(function (resolve) {
+              canvas.toBlob(resolve, 'image/jpeg', quality);
+            });
+            if (blob && blob.size <= 500 * 1024) {
+              bitmap.close();
+              return { data: await blobToDataUrl(blob), contentType: 'image/jpeg' };
+            }
+          }
+          scale *= 0.78;
+        }
+        bitmap.close();
+        throw new Error('Image compression failed. Choose a smaller image.');
+      }
+
+      async function uploadMedia(kind) {
+        var type = document.getElementById(kind + 'MediaType').value;
+        var file = document.getElementById(kind + 'MediaFile').files[0];
+        var externalUrl = readUrl(kind + 'MediaUrl');
+        if (type === 'none') {
+          if (file) throw new Error('Choose Image or Video as the media type before uploading a file.');
+          return 'none';
+        }
+        if (file) {
+          var data, contentType;
+          if (file.type.indexOf('image/') === 0) {
+            if (type !== 'image') throw new Error('Choose "Image" as the media type for an image file.');
+            var compressed = await compressImage(file);
+            data = compressed.data;
+            contentType = compressed.contentType;
+          } else if (file.type === 'video/mp4' || file.type === 'video/webm') {
+            if (type !== 'video') throw new Error('Choose "Video" as the media type for a video file.');
+            if (file.size > 600 * 1024) {
+              throw new Error('Video must be 600 KB or smaller for free Firestore upload.');
+            }
+            data = await blobToDataUrl(file);
+            contentType = file.type;
+          } else {
+            throw new Error('Choose an image, MP4 video, or WebM video.');
+          }
+          await db.collection('appConfig').doc(kind + 'Media').set({
+            data: data,
+            contentType: contentType,
+            fileName: file.name,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          document.getElementById(kind + 'MediaFile').value = '';
+          document.getElementById(kind + 'MediaStatus').textContent = 'Uploaded: ' + file.name;
+          return 'upload';
+        }
+        if (externalUrl) return 'url';
+        return '';
+      }
+
+      settingsForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        saveSettingsButton.disabled = true;
+        settingsStatus.textContent = 'Saving...';
+        settingsStatus.className = 'status';
+        try {
+          var settings = {};
+          ['planTitle','planAmount','planMessage','paymentDetails','paymentButtonText','planMediaType','adTitle','adMessage','adMediaType','updateTitle','updateMessage','updateMediaType']
+            .forEach(function (key) {
+              settings[key] = document.getElementById(key).value.trim();
+            });
+          settings.adEnabled = document.getElementById('adEnabled').checked;
+          settings.planAmount = Number(settings.planAmount);
+          if (!Number.isInteger(settings.planAmount) || settings.planAmount < 0 || settings.planAmount > 999999) {
+            throw new Error('Enter a valid plan amount from ₹0 to ₹999,999.');
+          }
+          settings.paymentUrl = readUrl('paymentUrl');
+          settings.planMediaUrl = readUrl('planMediaUrl');
+          settings.adUrl = readUrl('adUrl');
+          settings.adMediaUrl = readUrl('adMediaUrl');
+          settings.updateUrl = readUrl('updateUrl');
+          settings.updateMediaUrl = readUrl('updateMediaUrl');
+          var planSource = await uploadMedia('plan');
+          var adSource = await uploadMedia('ad');
+          var updateSource = await uploadMedia('update');
+          if (planSource) settings.planMediaSource = planSource;
+          if (adSource) settings.adMediaSource = adSource;
+          if (updateSource) settings.updateMediaSource = updateSource;
+          await db.collection('appConfig').doc('public').set(
+            Object.assign({}, settings, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }),
+            { merge: true }
+          );
+          settingsStatus.textContent = 'Customer settings saved.';
+          settingsStatus.className = 'status ok';
+        } catch (error) {
+          settingsStatus.textContent = error.message || 'Could not save customer settings.';
+          settingsStatus.className = 'status error';
+        } finally {
+          saveSettingsButton.disabled = false;
+        }
+      });
+
+      loginForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        loginButton.disabled = true;
+        loginStatus.textContent = 'Checking password...';
+        loginStatus.className = 'status';
+        try {
+          var email = document.getElementById('adminEmail').value.trim().toLowerCase();
+          if (email !== ADMIN_EMAIL) throw new Error('Use the authorized admin email address.');
+          await auth.signInWithEmailAndPassword(email, document.getElementById('adminPassword').value);
+          loginForm.reset();
+          document.getElementById('adminEmail').value = ADMIN_EMAIL;
+        } catch (error) {
+          loginStatus.textContent = error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password'
+            ? 'Email ya password galat hai.'
+            : error.code === 'auth/user-not-found'
+              ? 'Firebase mein admin account nahi bana. Authentication > Users mein is email ka account add karein.'
+              : error.code === 'auth/network-request-failed'
+                ? 'Internet connection check karke dobara try karein.'
+                : error.message || 'Admin sign-in failed.';
+          loginStatus.className = 'status error';
+        } finally {
+          loginButton.disabled = false;
+        }
+      });
+
+      refreshButton.addEventListener('click', loadUsers);
+      logoutButton.addEventListener('click', async function () {
+        try {
+          await auth.signOut();
+          showLogin('You have signed out.', false);
+        } catch (error) {
+          showLogin(error.message || 'Could not sign out.', true);
+        }
+      });
+
+      auth.setPersistence(firebase.auth.Auth.Persistence.NONE)
+        .then(function () { return auth.signOut(); })
+        .then(function () {
+          loginButton.disabled = false;
+          auth.onAuthStateChanged(function (user) {
+            if (user && (user.email || '').toLowerCase() === ADMIN_EMAIL) {
+              loginCard.hidden = true;
+              usersCard.hidden = false;
+              settingsCard.hidden = false;
+              loadSettings();
+              loadUsers();
+            } else {
+              if (user) auth.signOut();
+              settingsCard.hidden = true;
+              showLogin('', false);
+            }
+          });
+        })
+        .catch(function (error) {
+          settingsCard.hidden = true;
+          showLogin('Could not secure admin sign-in: ' + (error.message || 'Please reload and try again.'), true);
+        });
+    })();
+  </script>
+</body>
+</html>
